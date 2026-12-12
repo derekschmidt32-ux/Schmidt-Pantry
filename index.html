@@ -1,0 +1,1653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Schmidt Pantry</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Schmidt Pantry" />
+  <meta name="theme-color" content="#059669" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+
+  <!-- Top App Bar -->
+  <header class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="shopping-basket" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-bold tracking-tight text-slate-900">Schmidt Pantry</h1>
+          </div>
+          <p class="text-xs text-slate-500">Shops every Friday morning · Next: Fri, Dec 18</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200">
+        <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-500"></i>
+        <span id="sim-date-label" class="text-xs font-semibold text-slate-700">Dec 12, 2026</span>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="max-w-4xl mx-auto px-4 flex gap-1 border-t border-slate-100 overflow-x-auto no-scrollbar">
+      <button data-tab="shop" class="tab-btn flex-1 min-w-[84px] py-2.5 px-2 text-xs sm:text-sm font-medium border-b-2 border-emerald-600 text-emerald-700 flex items-center justify-center gap-1.5 transition">
+        <i data-lucide="list-checks" class="w-4 h-4"></i>
+        <span>Shop List</span>
+        <span id="badge-shop-count" class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800">0</span>
+      </button>
+      <button data-tab="home" class="tab-btn flex-1 min-w-[84px] py-2.5 px-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center justify-center gap-1.5 transition">
+        <i data-lucide="refrigerator" class="w-4 h-4"></i>
+        <span>At Home</span>
+        <span id="badge-home-count" class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 text-slate-600">0</span>
+      </button>
+      <button data-tab="scan" class="tab-btn flex-1 min-w-[84px] py-2.5 px-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center justify-center gap-1.5 transition">
+        <i data-lucide="camera" class="w-4 h-4"></i>
+        <span>Scan Receipt</span>
+      </button>
+      <button data-tab="meals" class="tab-btn flex-1 min-w-[84px] py-2.5 px-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center justify-center gap-1.5 transition">
+        <i data-lucide="utensils" class="w-4 h-4"></i>
+        <span>Meals</span>
+        <span id="badge-meals-count" class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 text-slate-600">0</span>
+      </button>
+      <button data-tab="cost" class="tab-btn flex-1 min-w-[84px] py-2.5 px-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center justify-center gap-1.5 transition">
+        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+        <span>Cost Analysis</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-5 pb-20">
+
+    <!-- TAB 1: SHOPPING LIST -->
+    <section id="view-shop" class="space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Weekly Shopping List</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Includes items marked <span class="font-semibold text-rose-600">Out</span>, <span class="font-semibold text-amber-600">Low</span>, <span class="font-semibold text-sky-600">On List</span>, or due this week.</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-complete-shop" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 transition disabled:opacity-40 disabled:pointer-events-none">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            <span>Mark Bought</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="shop-list-container" class="space-y-4"></div>
+    </section>
+
+    <!-- TAB 2: AT HOME INVENTORY -->
+    <section id="view-home" class="hidden space-y-4">
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="home-search" type="text" placeholder="Search staples (e.g. milk, coffee, eggs)..." class="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" />
+        </div>
+        <div class="flex gap-2">
+          <select id="home-category-filter" class="px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="all">All Categories</option>
+            <option value="Dairy & Eggs">Dairy &amp; Eggs</option>
+            <option value="Produce">Produce</option>
+            <option value="Meat & Deli">Meat &amp; Deli</option>
+            <option value="Pantry & Dry">Pantry &amp; Dry</option>
+            <option value="Frozen">Frozen</option>
+            <option value="Bakery">Bakery</option>
+            <option value="Beverages">Beverages</option>
+          </select>
+          <button id="btn-open-add-modal" class="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-sm font-semibold flex items-center gap-1.5 shrink-0 transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Add Staple</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Summary Pills -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="bg-white rounded-xl border border-slate-200 p-3">
+          <div class="text-[11px] font-medium text-slate-500">Stocked</div>
+          <div id="stat-healthy" class="text-lg font-bold text-emerald-600 mt-0.5">0</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-3">
+          <div class="text-[11px] font-medium text-slate-500">Low / On List</div>
+          <div id="stat-low" class="text-lg font-bold text-amber-600 mt-0.5">0</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-3">
+          <div class="text-[11px] font-medium text-slate-500">Out of Stock</div>
+          <div id="stat-out" class="text-lg font-bold text-rose-600 mt-0.5">0</div>
+        </div>
+      </div>
+
+      <div id="home-list-container" class="space-y-2.5"></div>
+    </section>
+
+    <!-- TAB 3: SCAN RECEIPT -->
+    <section id="view-scan" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Receipt Scanner &amp; Food Filter</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Upload a receipt photo or load a sample receipt to test how food items are extracted, non-food items are filtered out, and staple cadences update.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-emerald-500 rounded-2xl p-5 cursor-pointer bg-slate-50 hover:bg-emerald-50/30 transition text-center">
+            <i data-lucide="upload-cloud" class="w-7 h-7 text-emerald-600 mb-2"></i>
+            <span class="text-sm font-semibold text-slate-800">Upload / Snap Receipt Photo</span>
+            <span class="text-xs text-slate-500 mt-1">Simulates AI Vision parsing in this prototype</span>
+            <input id="receipt-file-input" type="file" accept="image/*" class="hidden" />
+          </label>
+
+          <div class="flex flex-col justify-between bg-slate-50 rounded-2xl border border-slate-200 p-4 space-y-3">
+            <div>
+              <div class="text-xs font-semibold text-slate-700 uppercase tracking-wider">Test With Sample Receipts</div>
+              <p class="text-xs text-slate-500 mt-1">See how messy store abbreviations and non-food lines get handled automatically.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button data-sample="aldi" class="sample-receipt-btn px-3 py-2 rounded-xl bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-xs font-semibold text-slate-700 transition">
+                ALDI ($149.41)
+              </button>
+              <button data-sample="walmart" class="sample-receipt-btn px-3 py-2 rounded-xl bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-xs font-semibold text-slate-700 transition">
+                Walmart ($86.56)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Parsed Receipt Review Panel -->
+      <div id="receipt-review-panel" class="hidden bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="parsed-store-name" class="text-sm font-bold text-slate-900">ALDI</span>
+              <span id="parsed-receipt-date" class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">Dec 12, 2026</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">Review extracted food items. Non-food lines are unchecked automatically.</p>
+          </div>
+          <div class="text-right">
+            <div class="text-[11px] text-slate-500">Food Total</div>
+            <div id="parsed-food-total" class="text-base font-bold text-emerald-700">$0.00</div>
+          </div>
+        </div>
+
+        <div id="parsed-items-list" class="space-y-2"></div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button id="btn-cancel-receipt" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">
+            Discard
+          </button>
+          <button id="btn-import-receipt" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 transition">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>Save Receipt &amp; Update</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: MEALS / DINNER MENUS -->
+    <section id="view-meals" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Available Dinner Menus</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Your 7 go-to meals matched live against what&apos;s in stock at home.</p>
+        </div>
+        <button id="btn-open-meal-modal" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 transition">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Add Meal</span>
+        </button>
+      </div>
+      <div id="meals-list-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- TAB 5: COST ANALYSIS -->
+    <section id="view-cost" class="hidden space-y-4">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div class="bg-white rounded-2xl border border-slate-200 p-3.5">
+          <div class="text-[11px] font-medium text-slate-500">30-Day Food Spend</div>
+          <div id="cost-30d" class="text-xl font-bold text-slate-900 mt-1">$0.00</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-3.5">
+          <div class="text-[11px] font-medium text-slate-500">Avg Weekly Shop</div>
+          <div id="cost-avg-week" class="text-xl font-bold text-slate-900 mt-1">$0.00</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-3.5">
+          <div class="text-[11px] font-medium text-slate-500">Top Category</div>
+          <div id="cost-top-cat" class="text-base font-bold text-emerald-700 mt-1 truncate">—</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-3.5">
+          <div class="text-[11px] font-medium text-slate-500">Tracked Purchases</div>
+          <div id="cost-receipt-count" class="text-xl font-bold text-slate-900 mt-1">0</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">Spend by Category</h3>
+          <div class="relative h-64">
+            <canvas id="chart-category"></canvas>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">Weekly Food Spend Trend</h3>
+          <div class="relative h-64">
+            <canvas id="chart-weekly"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+        <h3 class="text-sm font-bold text-slate-900 mb-3">Staple Cost &amp; Cadence Breakdown</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500">
+                <th class="py-2 pr-3 font-semibold">Staple</th>
+                <th class="py-2 px-3 font-semibold">Category</th>
+                <th class="py-2 px-3 font-semibold">Cycle</th>
+                <th class="py-2 px-3 font-semibold">Last Price</th>
+                <th class="py-2 pl-3 font-semibold text-right">Est. Monthly Cost</th>
+              </tr>
+            </thead>
+            <tbody id="cost-breakdown-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Item Detail / Cadence Math Modal -->
+  <div id="item-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-xl border border-slate-200 max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <h3 id="modal-item-name" class="text-base font-bold text-slate-900">Item Name</h3>
+            <span id="modal-item-amount" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600"></span>
+          </div>
+          <p id="modal-item-cat" class="text-xs text-slate-500 mt-0.5">Category</p>
+        </div>
+        <button id="btn-close-item-modal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-800 mb-1">Note / Shopping Context</label>
+          <input id="modal-item-note" type="text" placeholder="e.g., Get 1 or 2 cartons, check expiration..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+            <div class="text-[11px] text-slate-500">Baseline Cycle</div>
+            <div id="modal-cycle" class="text-sm font-bold text-slate-900 mt-0.5">—</div>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+            <div class="text-[11px] text-slate-500">Variability (±)</div>
+            <div id="modal-variability" class="text-sm font-bold text-slate-900 mt-0.5">—</div>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+            <div class="text-[11px] text-slate-500">Status</div>
+            <div id="modal-remaining" class="text-sm font-bold text-emerald-700 mt-0.5">—</div>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-800">Adjust Baseline Bucket / Cycle</span>
+            <span id="modal-slider-cycle-val" class="text-xs font-bold text-emerald-700">14 days</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button type="button" data-bucket="7" class="bucket-btn py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 hover:border-emerald-400 text-slate-700 transition">1 wk</button>
+            <button type="button" data-bucket="14" class="bucket-btn py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 hover:border-emerald-400 text-slate-700 transition">2 wks</button>
+            <button type="button" data-bucket="28" class="bucket-btn py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 hover:border-emerald-400 text-slate-700 transition">4 wks</button>
+            <button type="button" data-bucket="0" class="bucket-btn py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 hover:border-emerald-400 text-slate-700 transition">As Needed</button>
+          </div>
+          <input id="modal-slider-cycle" type="range" min="3" max="90" value="14" class="w-full accent-emerald-600 cursor-pointer" />
+          <div class="pt-2 border-t border-slate-200 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-800">Adjust Current Days Remaining</span>
+              <span id="modal-slider-rem-val" class="text-xs font-bold text-slate-700">7 days</span>
+            </div>
+            <input id="modal-slider-rem" type="range" min="0" max="90" value="7" class="w-full accent-emerald-600 cursor-pointer" />
+          </div>
+        </div>
+
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Purchase History</h4>
+          <div id="modal-history-list" class="space-y-1.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Staple Modal -->
+  <div id="add-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Add New Staple</h3>
+        <button id="btn-close-add-modal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="add-staple-form" class="p-5 space-y-3.5">
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Item Name</label>
+            <input id="new-name" type="text" required placeholder="e.g., Almond Milk" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Note <span class="font-normal text-slate-400">Opt.</span></label>
+            <input id="new-note" type="text" placeholder="e.g., 1–2 cartons" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Category</label>
+            <select id="new-category" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="Dairy & Eggs">Dairy &amp; Eggs</option>
+              <option value="Produce">Produce</option>
+              <option value="Meat & Deli">Meat &amp; Deli</option>
+              <option value="Pantry & Dry">Pantry &amp; Dry</option>
+              <option value="Frozen">Frozen</option>
+              <option value="Bakery">Bakery</option>
+              <option value="Beverages">Beverages</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Est. Price ($)</label>
+            <input id="new-price" type="number" step="0.01" min="0" value="4.50" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Cadence Bucket</label>
+            <select id="new-cycle" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="7">Weekly (1 wk)</option>
+              <option value="14" selected>Every 2 Weeks</option>
+              <option value="28">Monthly (4 wks)</option>
+              <option value="0">As Needed</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Current Status</label>
+            <select id="new-status" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="full">Stocked</option>
+              <option value="low">Low</option>
+              <option value="out">Out</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-xs transition">
+          Save Staple
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Meal Modal -->
+  <div id="meal-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-xl border border-slate-200 overflow-hidden max-h-[88vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Add Frequent Meal</h3>
+        <button id="btn-close-meal-modal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="add-meal-form" class="p-5 space-y-3.5 overflow-y-auto">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Meal Name</label>
+          <input id="new-meal-name" type="text" required placeholder="e.g., Simple Chicken &amp; Spinach" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Notes (Optional)</label>
+          <input id="new-meal-note" type="text" placeholder="e.g., 20-min weeknight dinner" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Required Staples</label>
+          <div id="meal-staple-picker" class="grid grid-cols-1 gap-1.5 max-h-48 overflow-y-auto p-2 rounded-xl border border-slate-200 bg-slate-50"></div>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-xs transition">
+          Save Meal
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Log Purchase (Bought) Modal -->
+  <div id="bought-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Log Purchase</h3>
+          <p id="bought-item-name" class="text-xs text-slate-500 mt-0.5">Item Name</p>
+        </div>
+        <button id="btn-close-bought-modal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="bought-form" class="p-5 space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Date Bought</label>
+          <input id="bought-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Price ($) <span class="font-normal text-slate-400">Optional</span></label>
+            <input id="bought-price" type="number" step="0.01" min="0" placeholder="Optional" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Store</label>
+            <select id="bought-store" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="Aldi">Aldi</option>
+              <option value="Walmart">Walmart</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-xs transition">
+          Save Purchase
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl text-xs font-medium shadow-lg flex items-center gap-2">
+    <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-msg">Updated</span>
+  </div>
+
+  <script>
+    const BASE_DATE_STR = '2026-12-12';
+
+    function parseDate(str) {
+      const [y, m, d] = str.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatDate(date) {
+      return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    function addDays(date, days) {
+      const copy = new Date(date.getTime());
+      copy.setDate(copy.getDate() + days);
+      return copy;
+    }
+
+    function toISODate(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function diffDays(later, earlier) {
+      return Math.round((later - earlier) / (1000 * 60 * 60 * 24));
+    }
+
+    const INITIAL_STAPLES = [
+      // === LOW NON-WEEKLY ITEMS ===
+      { id: 'flaxseed', name: 'Flaxseed', amount: '', category: 'Pantry & Dry', defaultCycle: 30, overrideStatus: 'low', history: [{ date: '2026-11-12', price: 4.99, store: 'Aldi' }] },
+      { id: 'oyster_crackers', name: 'Oyster Crackers', amount: '', category: 'Pantry & Dry', defaultCycle: 30, overrideStatus: 'low', history: [{ date: '2026-11-12', price: 1.99, store: 'Aldi' }] },
+      { id: 'egg_noodles', name: 'Egg Noodles', amount: '', category: 'Pantry & Dry', defaultCycle: 28, overrideStatus: 'low', history: [{ date: '2026-11-14', price: 2.19, store: 'Aldi' }] },
+      { id: 'basmati_rice', name: 'Basmati Rice', amount: '', category: 'Pantry & Dry', defaultCycle: 30, overrideStatus: 'low', history: [{ date: '2026-11-12', price: 4.49, store: 'Aldi' }] },
+
+      // === OUT / RUNNING LOW ===
+      { id: 'ketchup', name: 'Ketchup', amount: '', category: 'Pantry & Dry', defaultCycle: 45, overrideStatus: 'out', history: [{ date: '2026-10-28', price: 2.99, store: 'Aldi' }] },
+      { id: 'salted_butter', name: 'Salted Butter', amount: '', category: 'Dairy & Eggs', defaultCycle: 14, overrideStatus: 'low', history: [{ date: '2026-11-29', price: 3.99, store: 'Aldi' }] },
+      { id: 'frozen_broccoli', name: 'Frozen Broccoli', amount: '', category: 'Frozen', defaultCycle: 14, overrideStatus: 'low', history: [{ date: '2026-11-29', price: 1.89, store: 'Aldi' }] },
+      { id: 'premade_burgers', name: 'Premade Burgers', amount: '', category: 'Frozen', defaultCycle: 21, overrideStatus: 'low', history: [{ date: '2026-11-22', price: 8.99, store: 'Walmart' }] },
+      { id: 'cuties', name: 'Mandarins', amount: '', category: 'Produce', defaultCycle: 14, overrideStatus: 'low', history: [{ date: '2026-12-03', price: 3.99, store: 'Aldi' }] },
+      { id: 'choc_chips', name: 'Dark Chocolate Chips', amount: '', category: 'Pantry & Dry', defaultCycle: 30, overrideStatus: 'low', history: [{ date: '2026-11-15', price: 2.79, store: 'Aldi' }] },
+
+      // === NON-NEGOTIABLE WEEKLY STAPLES (7d) ===
+      { id: 'baby_carrots', name: 'Baby Carrots', amount: '', category: 'Produce', defaultCycle: 7, weekly: true, overrideStatus: null, history: [{ date: '2026-12-12', price: 1.70, store: 'Aldi' }] },
+      { id: 'romaine', name: 'Romaine Lettuce', amount: '', category: 'Produce', defaultCycle: 7, weekly: true, overrideStatus: null, history: [{ date: '2026-12-09', price: 2.79, store: 'Aldi' }] },
+      { id: 'whole_milk', name: 'Whole Milk', amount: '', category: 'Dairy & Eggs', defaultCycle: 7, weekly: true, overrideStatus: null, history: [{ date: '2026-12-05', price: 1.97, store: 'Aldi' }, { date: '2026-12-12', price: 1.97, store: 'Aldi' }] },
+      { id: 'one_pct_milk', name: '1% Milk', amount: '', category: 'Dairy & Eggs', defaultCycle: 7, weekly: true, overrideStatus: null, history: [{ date: '2026-12-05', price: 6.64, store: 'Aldi' }, { date: '2026-12-12', price: 6.64, store: 'Aldi' }] },
+      { id: 'lactose_milk', name: '2% Lactose-Free Milk', amount: '', category: 'Dairy & Eggs', defaultCycle: 7, weekly: true, overrideStatus: null, history: [{ date: '2026-12-05', price: 3.99, store: 'Aldi' }, { date: '2026-12-12', price: 3.99, store: 'Aldi' }] },
+      { id: 'eggs', name: 'Large Eggs', note: '1 or 2 cartons depending on what is left', amount: '', category: 'Dairy & Eggs', defaultCycle: 7, weekly: true, overrideStatus: null, history: [{ date: '2026-12-05', price: 5.88, store: 'Aldi' }, { date: '2026-12-12', price: 5.88, store: 'Aldi' }] },
+      { id: 'chicken_breast', name: 'Chicken Breasts', amount: '', category: 'Meat & Deli', defaultCycle: 7, weekly: true, overrideStatus: null, history: [{ date: '2026-12-05', price: 18.50, store: 'Aldi' }, { date: '2026-12-12', price: 20.10, store: 'Aldi' }] },
+      { id: 'sweet_potatoes', name: 'Sweet Potatoes', amount: '', category: 'Produce', defaultCycle: 7, weekly: true, overrideStatus: null, history: [{ date: '2026-12-12', price: 3.88, store: 'Aldi' }] },
+      { id: 'bananas', name: 'Bananas', amount: '', category: 'Produce', defaultCycle: 7, weekly: true, overrideStatus: null, history: [{ date: '2026-12-05', price: 1.89, store: 'Aldi' }, { date: '2026-12-12', price: 1.98, store: 'Aldi' }] },
+      { id: 'frozen_strawberries', name: 'Frozen Strawberries', note: 'Grab 1 or 2 bags', amount: '', category: 'Frozen', defaultCycle: 7, weekly: true, overrideStatus: null, history: [{ date: '2026-12-12', price: 8.58, store: 'Aldi' }] },
+      { id: 'green_grapes', name: 'Green Grapes', amount: '', category: 'Produce', defaultCycle: 7, weekly: true, overrideStatus: null, history: [{ date: '2026-12-12', price: 4.06, store: 'Aldi' }] },
+      { id: 'red_grapes', name: 'Red / Purple Grapes', amount: '', category: 'Produce', defaultCycle: 7, weekly: true, overrideStatus: null, history: [{ date: '2026-12-12', price: 3.58, store: 'Aldi' }] },
+      { id: 'sourdough_small', name: 'Small / Sliced Sourdough', amount: '', category: 'Bakery', defaultCycle: 7, weekly: true, overrideStatus: null, history: [{ date: '2026-12-12', price: 6.98, store: 'Aldi' }] },
+      { id: 'water_gal', name: 'Purified Water', amount: '', category: 'Beverages', defaultCycle: 7, weekly: true, overrideStatus: null, history: [{ date: '2026-12-12', price: 1.35, store: 'Aldi' }] },
+      { id: 'chicken_sausage', name: 'Chicken Sausage', amount: '', category: 'Meat & Deli', defaultCycle: 7, weekly: true, overrideStatus: null, history: [{ date: '2026-12-06', price: 6.98, store: 'Aldi' }] },
+
+      // === OTHER WEEKLY / BIWEEKLY / MONTHLY / AS NEEDED ===
+      { id: 'cosmic_apples', name: 'Cosmic Crisp Apples', amount: '', category: 'Produce', defaultCycle: 7, overrideStatus: null, history: [{ date: '2026-12-12', price: 2.69, store: 'Aldi' }] },
+      { id: 'pink_lady_apples', name: 'Pink Lady Apples', amount: '', category: 'Produce', defaultCycle: 7, overrideStatus: null, history: [{ date: '2026-12-09', price: 3.49, store: 'Aldi' }] },
+      { id: 'big_carrots', name: 'Whole Big Carrots', amount: '', category: 'Produce', defaultCycle: 7, overrideStatus: null, history: [{ date: '2026-12-06', price: 1.99, store: 'Aldi' }] },
+      { id: 'breakfast_sausage', name: 'Breakfast Sausage', amount: '', category: 'Meat & Deli', defaultCycle: 7, overrideStatus: null, history: [{ date: '2026-12-12', price: 6.58, store: 'Aldi' }] },
+      { id: 'cilantro', name: 'Cilantro', amount: '', category: 'Produce', defaultCycle: 7, overrideStatus: null, history: [{ date: '2026-12-12', price: 0.89, store: 'Aldi' }] },
+      { id: 'avocados', name: 'Avocados', amount: '', category: 'Produce', defaultCycle: 7, overrideStatus: null, history: [{ date: '2026-12-12', price: 2.79, store: 'Aldi' }] },
+      { id: 'bell_peppers', name: 'Bell Peppers', amount: '', category: 'Produce', defaultCycle: 7, overrideStatus: null, history: [{ date: '2026-12-12', price: 2.59, store: 'Aldi' }] },
+      { id: 'zero_carb_tortillas', name: 'Zero Net Carb Tortillas', amount: '', category: 'Bakery', defaultCycle: 14, overrideStatus: null, history: [{ date: '2026-12-12', price: 3.49, store: 'Aldi' }] },
+      { id: 'corn_tortillas', name: 'Corn Tortillas', amount: '', category: 'Bakery', defaultCycle: 21, overrideStatus: null, history: [{ date: '2026-12-12', price: 1.95, store: 'Aldi' }] },
+      { id: 'english_muffins', name: 'Plain English Muffins', amount: '', category: 'Bakery', defaultCycle: 14, overrideStatus: null, history: [{ date: '2026-12-12', price: 1.59, store: 'Aldi' }] },
+      { id: 'shred_mozz', name: 'Shredded Mozzarella', amount: '', category: 'Dairy & Eggs', defaultCycle: 14, overrideStatus: null, history: [{ date: '2026-12-12', price: 3.29, store: 'Aldi' }] },
+      { id: 'shred_cheese', name: 'Regular Shredded Cheese', amount: '', category: 'Dairy & Eggs', defaultCycle: 14, overrideStatus: null, history: [{ date: '2026-12-07', price: 3.29, store: 'Aldi' }] },
+      { id: 'parmesan', name: 'Shredded Parmesan', amount: '', category: 'Dairy & Eggs', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-12', price: 2.79, store: 'Aldi' }] },
+      { id: 'greek_yogurt', name: 'Nonfat Greek Yogurt', amount: '', category: 'Dairy & Eggs', defaultCycle: 14, overrideStatus: null, history: [{ date: '2026-12-08', price: 3.99, store: 'Aldi' }] },
+      { id: 'egg_whites', name: 'Liquid Egg Whites', amount: '', category: 'Dairy & Eggs', defaultCycle: 14, overrideStatus: null, history: [{ date: '2026-12-07', price: 4.29, store: 'Aldi' }] },
+      { id: 'hummus', name: 'Hummus', amount: '', category: 'Dairy & Eggs', defaultCycle: 14, overrideStatus: null, history: [{ date: '2026-12-08', price: 2.69, store: 'Aldi' }] },
+      { id: 'pepperoni', name: 'Sliced Pepperoni', amount: '', category: 'Meat & Deli', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-12', price: 2.79, store: 'Aldi' }] },
+      { id: 'turkey_pepperoni', name: 'Turkey Pepperoni', amount: '', category: 'Meat & Deli', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-12', price: 2.89, store: 'Aldi' }] },
+      { id: 'bacon', name: 'Bacon', amount: '', category: 'Meat & Deli', defaultCycle: 30, asNeeded: true, overrideStatus: null, history: [{ date: '2026-12-06', price: 4.99, store: 'Aldi' }] },
+      { id: 'turkey_burgers', name: 'Turkey Burgers', amount: '', category: 'Frozen', defaultCycle: 21, overrideStatus: null, history: [{ date: '2026-12-12', price: 9.96, store: 'Walmart' }] },
+      { id: 'pretzel_buns', name: 'Pretzel Buns', amount: '', category: 'Frozen', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-12', price: 4.98, store: 'Walmart' }] },
+      { id: 'big_sourdough', name: 'Big Sourdough Loaf', amount: '', category: 'Frozen', defaultCycle: 21, overrideStatus: null, history: [{ date: '2026-12-06', price: 5.49, store: 'Bakery' }] },
+      { id: 'ground_chicken', name: 'Ground Chicken', amount: '', category: 'Frozen', defaultCycle: 14, overrideStatus: null, history: [{ date: '2026-12-06', price: 7.98, store: 'Aldi' }] },
+      { id: 'ground_beef', name: 'Ground Beef', amount: '', category: 'Frozen', defaultCycle: 14, overrideStatus: null, history: [{ date: '2026-12-04', price: 9.98, store: 'Aldi' }] },
+      { id: 'pork_chops', name: 'Thinly Sliced Pork Chops', amount: '', category: 'Frozen', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-01', price: 9.49, store: 'Aldi' }] },
+      { id: 'pork_roast', name: 'Pork Roast', amount: '', category: 'Frozen', defaultCycle: 60, asNeeded: true, overrideStatus: null, history: [{ date: '2026-11-28', price: 11.99, store: 'Aldi' }] },
+      { id: 'chicken_thighs', name: 'Chicken Thighs', amount: '', category: 'Frozen', defaultCycle: 21, overrideStatus: null, history: [{ date: '2026-12-02', price: 9.99, store: 'Aldi' }] },
+      { id: 'frozen_green_beans', name: 'Frozen Green Beans', amount: '', category: 'Frozen', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-05', price: 3.96, store: 'Walmart' }] },
+      { id: 'frozen_peppers_onions', name: 'Frozen Peppers & Onions', amount: '', category: 'Frozen', defaultCycle: 21, overrideStatus: null, history: [{ date: '2026-12-05', price: 2.29, store: 'Aldi' }] },
+      { id: 'frozen_peas', name: 'Frozen Peas', amount: '', category: 'Frozen', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-01', price: 1.29, store: 'Aldi' }] },
+      { id: 'frozen_peas_carrots', name: 'Frozen Peas & Carrots', amount: '', category: 'Frozen', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-01', price: 1.29, store: 'Aldi' }] },
+      { id: 'cauliflower_rice', name: 'Cauliflower Rice', amount: '', category: 'Frozen', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-05', price: 2.19, store: 'Aldi' }] },
+      { id: 'dry_yeast', name: 'Instant Dry Yeast', amount: '', category: 'Frozen', defaultCycle: 90, asNeeded: true, overrideStatus: null, history: [{ date: '2026-10-15', price: 4.99, store: 'Aldi' }] },
+      { id: 'onions', name: 'Onions', amount: '', category: 'Produce', defaultCycle: 14, overrideStatus: null, history: [{ date: '2026-12-06', price: 2.49, store: 'Aldi' }] },
+      { id: 'garlic', name: 'Garlic', amount: '', category: 'Produce', defaultCycle: 21, overrideStatus: null, history: [{ date: '2026-12-01', price: 1.49, store: 'Aldi' }] },
+      { id: 'limes', name: 'Small Limes', amount: '', category: 'Produce', defaultCycle: 14, overrideStatus: null, history: [{ date: '2026-12-06', price: 1.99, store: 'Aldi' }] },
+      { id: 'pancake_mix', name: 'Protein Pancake Mix', amount: '', category: 'Pantry & Dry', defaultCycle: 21, overrideStatus: null, history: [{ date: '2026-12-12', price: 3.69, store: 'Aldi' }] },
+      { id: 'breadcrumbs', name: 'Breadcrumbs', amount: '', category: 'Pantry & Dry', defaultCycle: 45, overrideStatus: null, history: [{ date: '2026-12-12', price: 1.25, store: 'Aldi' }] },
+      { id: 'pinto_beans', name: 'Pinto Beans', amount: '', category: 'Pantry & Dry', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-12', price: 0.85, store: 'Aldi' }] },
+      { id: 'black_beans', name: 'Black Beans', amount: '', category: 'Pantry & Dry', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-12', price: 0.85, store: 'Aldi' }] },
+      { id: 'salsa', name: 'Flavored Salsa', amount: '', category: 'Pantry & Dry', defaultCycle: 14, overrideStatus: null, history: [{ date: '2026-12-12', price: 2.45, store: 'Aldi' }] },
+      { id: 'creamy_pb', name: 'Creamy Peanut Butter', amount: '', category: 'Pantry & Dry', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-11-21', price: 1.49, store: 'Aldi' }, { date: '2026-12-12', price: 1.49, store: 'Aldi' }] },
+      { id: 'crunch_pb', name: 'Crunchy Peanut Butter', amount: '', category: 'Pantry & Dry', defaultCycle: 30, overrideStatus: null, history: [{ date: '2026-11-25', price: 3.49, store: 'Walmart' }] },
+      { id: 'natural_pb', name: 'Natural Peanut Butter', amount: '', category: 'Pantry & Dry', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-08', price: 3.99, store: 'Target' }] },
+      { id: 'chia_seeds', name: 'Chia Seeds', amount: '', category: 'Pantry & Dry', defaultCycle: 45, overrideStatus: null, history: [{ date: '2026-12-12', price: 3.89, store: 'Aldi' }] },
+      { id: 'spaghetti', name: 'Protein+ Spaghetti', amount: '', category: 'Pantry & Dry', defaultCycle: 21, overrideStatus: null, history: [{ date: '2026-12-12', price: 2.88, store: 'Walmart' }] },
+      { id: 'white_rice', name: 'White Rice', amount: '', category: 'Pantry & Dry', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-11-28', price: 3.99, store: 'Aldi' }] },
+      { id: 'olive_oil', name: 'Olive Oil', amount: '', category: 'Pantry & Dry', defaultCycle: 45, overrideStatus: null, history: [{ date: '2026-11-20', price: 9.99, store: 'Aldi' }] },
+      { id: 'soy_sauce', name: 'Soy Sauce', amount: '', category: 'Pantry & Dry', defaultCycle: 60, asNeeded: true, overrideStatus: null, history: [{ date: '2026-11-15', price: 2.29, store: 'Aldi' }] },
+      { id: 'teriyaki', name: 'Teriyaki Sauce', amount: '', category: 'Pantry & Dry', defaultCycle: 45, asNeeded: true, overrideStatus: null, history: [{ date: '2026-11-28', price: 2.79, store: 'Aldi' }] },
+      { id: 'pesto', name: 'Pesto', amount: '', category: 'Pantry & Dry', defaultCycle: 60, asNeeded: true, overrideStatus: null, history: [{ date: '2026-11-18', price: 2.99, store: 'Aldi' }] },
+      { id: 'chicken_broth', name: 'Chicken Broth', amount: '', category: 'Pantry & Dry', defaultCycle: 21, overrideStatus: null, history: [{ date: '2026-12-05', price: 1.49, store: 'Aldi' }] },
+      { id: 'beef_broth', name: 'Beef Broth', amount: '', category: 'Pantry & Dry', defaultCycle: 30, overrideStatus: null, history: [{ date: '2026-12-01', price: 1.49, store: 'Aldi' }] },
+      { id: 'tomato_sauce', name: 'Tomato Sauce', amount: '', category: 'Pantry & Dry', defaultCycle: 14, overrideStatus: null, history: [{ date: '2026-12-06', price: 1.99, store: 'Aldi' }] },
+      { id: 'whole_tomatoes', name: 'Whole Tomatoes', amount: '', category: 'Pantry & Dry', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-01', price: 2.58, store: 'Aldi' }] },
+      { id: 'tomato_paste', name: 'Tomato Paste', amount: '', category: 'Pantry & Dry', defaultCycle: 30, overrideStatus: null, history: [{ date: '2026-11-28', price: 1.58, store: 'Aldi' }] },
+      { id: 'diced_tom_chili', name: 'Diced Tomatoes w/ Chilies', amount: '', category: 'Pantry & Dry', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-11-28', price: 0.99, store: 'Aldi' }] },
+      { id: 'diced_tomatoes', name: 'Diced Tomatoes', amount: '', category: 'Pantry & Dry', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-01', price: 0.89, store: 'Aldi' }] },
+      { id: 'coconut_milk', name: 'Coconut Milk', amount: '', category: 'Pantry & Dry', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-11-28', price: 5.37, store: 'Aldi' }] },
+      { id: 'corn_cans', name: 'Corn', amount: '', category: 'Pantry & Dry', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-11-28', price: 2.37, store: 'Aldi' }] },
+      { id: 'water_chestnuts', name: 'Water Chestnuts', amount: '', category: 'Pantry & Dry', defaultCycle: 30, overrideStatus: null, history: [{ date: '2026-11-25', price: 3.57, store: 'Aldi' }] },
+      { id: 'chickpeas', name: 'Chickpeas', amount: '', category: 'Pantry & Dry', defaultCycle: 30, overrideStatus: null, history: [{ date: '2026-11-28', price: 0.85, store: 'Aldi' }] },
+      { id: 'sliced_pickles', name: 'Sliced Pickles / Chips', amount: '', category: 'Pantry & Dry', defaultCycle: 30, overrideStatus: null, history: [{ date: '2026-12-01', price: 2.49, store: 'Aldi' }] },
+      { id: 'coffee', name: 'Coffee', amount: '', category: 'Beverages', defaultCycle: 14, overrideStatus: null, history: [{ date: '2026-12-12', price: 8.97, store: 'Walmart' }] }
+    ];
+
+    const INITIAL_MEALS = [
+      {
+        id: 'meal_meatballs',
+        name: 'Meatballs & Spaghetti',
+        note: 'Ground pork (1 lb), ground beef (1 lb), breadcrumbs, onions & frozen veggies',
+        stapleIds: ['ground_beef', 'breadcrumbs', 'onions', 'spaghetti', 'frozen_peas_carrots']
+      },
+      {
+        id: 'meal_pizza',
+        name: 'Homemade Pizza Night',
+        note: 'Bread flour, yeast, peppers, pepperoni & mozzarella',
+        stapleIds: ['dry_yeast', 'bell_peppers', 'pepperoni', 'shred_mozz']
+      },
+      {
+        id: 'meal_burrito_tacos',
+        name: 'Burrito Bowls / Tacos',
+        note: 'Chicken thighs, steak or pork roast with rice, peppers, onions, tortillas & limes',
+        stapleIds: ['chicken_thighs', 'white_rice', 'bell_peppers', 'onions', 'corn_tortillas', 'limes']
+      },
+      {
+        id: 'meal_burgers',
+        name: 'Burgers',
+        note: 'Premade patties or turkey burgers with lettuce, pickles, onions, ketchup & pretzel buns',
+        stapleIds: ['turkey_burgers', 'romaine', 'sliced_pickles', 'onions', 'ketchup', 'pretzel_buns']
+      },
+      {
+        id: 'meal_beef_broccoli',
+        name: 'Beef & Broccoli',
+        note: 'Steak + frozen broccoli',
+        stapleIds: ['frozen_broccoli', 'soy_sauce', 'white_rice']
+      },
+      {
+        id: 'meal_mexican_soup',
+        name: 'Mexican Soup',
+        note: 'Chicken breast, tomatoes with chilies, beans & shredded cheese',
+        stapleIds: ['chicken_breast', 'diced_tom_chili', 'black_beans', 'shred_cheese']
+      },
+      {
+        id: 'meal_coconut_chicken',
+        name: 'Coconut Chicken & Rice',
+        note: 'Chicken thighs or breasts, rice, coconut milk, peppers & lime',
+        stapleIds: ['chicken_thighs', 'white_rice', 'coconut_milk', 'bell_peppers', 'limes']
+      }
+    ];
+
+    const SAMPLE_RECEIPTS = {
+      aldi: {
+        store: 'Aldi',
+        lines: [
+          { raw: '416618 Whole Milk halfgal', name: 'Whole Milk', matchId: 'whole_milk', category: 'Dairy & Eggs', price: 1.97, isFood: true },
+          { raw: '388137 Large Eggs 3x', name: 'Large Eggs', matchId: 'eggs', category: 'Dairy & Eggs', price: 5.88, isFood: true },
+          { raw: '530810 6 Roll Paper Towel', name: 'Paper Towels (Non-Food)', matchId: null, category: 'Household', price: 8.99, isFood: false },
+          { raw: '382745 FP Chicken Breasts 2x', name: 'Chicken Breasts', matchId: 'chicken_breast', category: 'Meat & Deli', price: 20.10, isFood: true },
+          { raw: '589989 32Roll Bath Tissue', name: 'Bath Tissue (Non-Food)', matchId: null, category: 'Household', price: 14.69, isFood: false },
+          { raw: '294695 Frozen Strawberry 2x', name: 'Frozen Strawberries', matchId: 'frozen_strawberries', category: 'Frozen', price: 8.58, isFood: true },
+          { raw: '262747 Bananas LRW', name: 'Bananas', matchId: 'bananas', category: 'Produce', price: 1.98, isFood: true }
+        ]
+      },
+      walmart: {
+        store: 'Walmart',
+        lines: [
+          { raw: 'DNKN COFFEE', name: 'Coffee', matchId: 'coffee', category: 'Beverages', price: 8.97, isFood: true },
+          { raw: 'BB TKYBURGE', name: 'Turkey Burgers', matchId: 'turkey_burgers', category: 'Frozen', price: 9.96, isFood: true },
+          { raw: 'PRETZEL BUN', name: 'Pretzel Buns', matchId: 'pretzel_buns', category: 'Frozen', price: 4.98, isFood: true },
+          { raw: 'MS CROSS PL', name: 'Mainstays Plate (Non-Food)', matchId: null, category: 'Household', price: 14.92, isFood: false },
+          { raw: 'BAR PRO SPA', name: 'Protein+ Spaghetti', matchId: 'spaghetti', category: 'Pantry & Dry', price: 2.88, isFood: true }
+        ]
+      }
+    };
+
+    const INITIAL_WITH_STORE = INITIAL_STAPLES.map((s, idx) => {
+      const lastStore = (s.history && s.history[s.history.length - 1]?.store) || 'Aldi';
+      const normalizedStore = lastStore.toLowerCase().includes('walmart') ? 'Walmart' : 'Aldi';
+      return { ...s, store: normalizedStore, sortOrder: idx };
+    });
+
+    let state = {
+      activeTab: 'shop',
+      simDate: parseDate(BASE_DATE_STR),
+      staples: JSON.parse(JSON.stringify(INITIAL_WITH_STORE)),
+      meals: JSON.parse(JSON.stringify(INITIAL_MEALS)),
+      plannedMealIds: new Set(),
+      checkedShopIds: new Set(),
+      pendingReceipt: null,
+      searchQuery: '',
+      categoryFilter: 'all'
+    };
+
+    let categoryChart = null;
+    let weeklyChart = null;
+    let activeModalItemId = null;
+
+    function computeMetrics(staple) {
+      const sorted = [...staple.history].sort((a, b) => parseDate(a.date) - parseDate(b.date));
+      const lastEntry = sorted[sorted.length - 1];
+      const lastDate = lastEntry ? parseDate(lastEntry.date) : state.simDate;
+      const lastPrice = lastEntry ? lastEntry.price : 0;
+
+      let avgCycle = staple.manualCycle != null ? staple.manualCycle : staple.defaultCycle;
+      let variability = 0;
+
+      if (staple.manualCycle == null && sorted.length >= 2) {
+        const intervals = [];
+        for (let i = 1; i < sorted.length; i++) {
+          const d = diffDays(parseDate(sorted[i].date), parseDate(sorted[i - 1].date));
+          if (d > 0) intervals.push(d);
+        }
+        if (intervals.length > 0) {
+          avgCycle = intervals.reduce((a, b) => a + b, 0) / intervals.length;
+          if (intervals.length >= 2) {
+            const variance = intervals.reduce((sum, val) => sum + Math.pow(val - avgCycle, 2), 0) / intervals.length;
+            variability = Math.sqrt(variance);
+          }
+        }
+      }
+
+      const daysSince = Math.max(0, diffDays(state.simDate, lastDate));
+      let estDaysLeft = staple.manualDaysLeft != null
+        ? Math.max(0, staple.manualDaysLeft - daysSince)
+        : Math.round(avgCycle - daysSince);
+
+      const dayOfWeek = state.simDate.getDay();
+      const daysToNextFriday = ((5 - dayOfWeek + 7) % 7) || 7;
+
+      let status = 'full';
+      if (staple.overrideStatus === 'out') {
+        status = 'out';
+        estDaysLeft = 0;
+      } else if (staple.overrideStatus === 'low') {
+        status = 'low';
+        estDaysLeft = Math.min(Math.max(1, estDaysLeft), 2);
+      } else if (staple.asNeeded) {
+        status = 'as_needed';
+      } else {
+        if (estDaysLeft <= 0) {
+          status = 'out';
+          estDaysLeft = 0;
+        } else if (estDaysLeft <= daysToNextFriday) {
+          status = 'low';
+        }
+      }
+
+      const isLowOrDue = status === 'low' || (!staple.asNeeded && estDaysLeft <= daysToNextFriday);
+      const needsThisWeek = !staple.skippedThisWeek && (Boolean(staple.manualOnList) || status === 'out' || isLowOrDue);
+      let shopWindowLabel = 'Stocked';
+      if (status === 'out') shopWindowLabel = 'Out';
+      else if (isLowOrDue) shopWindowLabel = 'Low';
+      else if (staple.manualOnList) shopWindowLabel = 'On List';
+
+      return {
+        avgCycle: Math.round(avgCycle * 10) / 10,
+        variability: Math.round(variability * 10) / 10,
+        daysSince,
+        estDaysLeft,
+        lastDate,
+        lastPrice,
+        status,
+        needsThisWeek,
+        shopWindowLabel
+      };
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function renderAll() {
+      document.getElementById('sim-date-label').textContent = formatDate(state.simDate);
+
+      const enriched = state.staples.map(s => ({ staple: s, metrics: computeMetrics(s) }));
+      const shopItems = enriched.filter(x => x.metrics.needsThisWeek);
+
+      document.getElementById('badge-shop-count').textContent = shopItems.length;
+      document.getElementById('badge-home-count').textContent = enriched.length;
+
+      ['shop', 'home', 'scan', 'meals', 'cost'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', state.activeTab !== t);
+      });
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === state.activeTab;
+        btn.classList.toggle('border-emerald-600', isActive);
+        btn.classList.toggle('text-emerald-700', isActive);
+        btn.classList.toggle('border-transparent', !isActive);
+        btn.classList.toggle('text-slate-500', !isActive);
+      });
+
+      renderShopList(shopItems);
+      renderHomeList(enriched);
+      renderMeals(enriched);
+      if (state.activeTab === 'cost') {
+        renderCostAnalysis(enriched);
+      }
+
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function renderShopList(shopItems) {
+      const container = document.getElementById('shop-list-container');
+      document.getElementById('btn-complete-shop').disabled = state.checkedShopIds.size === 0;
+
+      if (shopItems.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="sparkles" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900">All stocked up for this week!</h3>
+            <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">Items marked <strong>Out</strong>, <strong>Low</strong>, or <strong>+ List</strong> will appear here.</p>
+          </div>`;
+        return;
+      }
+
+      const storeOrder = ['Aldi', 'Walmart'];
+      const groups = { Aldi: [], Walmart: [] };
+      shopItems
+        .sort((a, b) => (a.staple.sortOrder ?? 0) - (b.staple.sortOrder ?? 0))
+        .forEach(item => {
+          const st = item.staple.store === 'Walmart' ? 'Walmart' : 'Aldi';
+          groups[st].push(item);
+        });
+
+      container.innerHTML = storeOrder
+        .filter(st => groups[st].length > 0)
+        .map(st => {
+          const items = groups[st];
+          const storeBadge = st === 'Aldi'
+            ? '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-100 text-sky-800">ALDI</span>'
+            : '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800">WALMART</span>';
+          return `
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              ${storeBadge}
+            </div>
+            <span class="text-xs font-medium text-slate-400">${items.length} item${items.length > 1 ? 's' : ''}</span>
+          </div>
+          <div class="divide-y divide-slate-100">
+            ${items.map(({ staple, metrics }, idx) => {
+              const checked = state.checkedShopIds.has(staple.id);
+              const pill = metrics.shopWindowLabel === 'Out'
+                ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">Out</span>'
+                : metrics.shopWindowLabel === 'On List'
+                  ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">On List</span>'
+                  : '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">Low</span>';
+              return `
+                <div class="flex items-center justify-between gap-2 px-4 py-3 hover:bg-slate-50 transition ${checked ? 'opacity-50 bg-slate-50/70' : ''}">
+                  <label class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer">
+                    <input type="checkbox" data-shop-check="${staple.id}" ${checked ? 'checked' : ''} class="w-5 h-5 rounded-md border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer shrink-0" />
+                    <div class="min-w-0">
+                      <div class="text-sm font-semibold text-slate-900 ${checked ? 'line-through' : ''}">${staple.name}</div>
+                      ${staple.note ? `<div class="text-xs text-emerald-700 font-medium mt-0.5">${staple.note}</div>` : ''}
+                      <div class="text-xs text-slate-500 mt-0.5">Last bought ${metrics.daysSince === 0 ? 'today' : `${metrics.daysSince}d ago`} · ${staple.category}</div>
+                    </div>
+                  </label>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    ${pill}
+                    <button type="button" data-skip-item="${staple.id}" class="px-2 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition" title="Remove from this week's list without marking bought">
+                      Skip
+                    </button>
+                    <div class="flex items-center border border-slate-200 rounded-lg bg-white overflow-hidden">
+                      <button type="button" data-move-up="${staple.id}" data-store="${st}" ${idx === 0 ? 'disabled' : ''} class="px-1.5 py-1 text-slate-500 hover:bg-slate-100 disabled:opacity-25 text-xs font-bold" title="Move up">↑</button>
+                      <button type="button" data-move-down="${staple.id}" data-store="${st}" ${idx === items.length - 1 ? 'disabled' : ''} class="px-1.5 py-1 text-slate-500 hover:bg-slate-100 disabled:opacity-25 text-xs font-bold border-l border-slate-200" title="Move down">↓</button>
+                    </div>
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+        }).join('');
+    }
+
+    function renderHomeList(enriched) {
+      let healthy = 0, low = 0, out = 0;
+      enriched.forEach(({ metrics }) => {
+        if (metrics.shopWindowLabel === 'Out') out++;
+        else if (metrics.shopWindowLabel === 'Low' || metrics.shopWindowLabel === 'On List') low++;
+        else healthy++;
+      });
+      document.getElementById('stat-healthy').textContent = healthy;
+      document.getElementById('stat-low').textContent = low;
+      document.getElementById('stat-out').textContent = out;
+
+      const filtered = enriched
+        .filter(({ staple }) => {
+          const matchSearch = staple.name.toLowerCase().includes(state.searchQuery.toLowerCase());
+          const matchCat = state.categoryFilter === 'all' || staple.category === state.categoryFilter;
+          return matchSearch && matchCat;
+        })
+        .sort((a, b) => a.metrics.estDaysLeft - b.metrics.estDaysLeft);
+
+      const container = document.getElementById('home-list-container');
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-500">No matching staples found.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(({ staple, metrics }) => {
+        const badgeClass = metrics.shopWindowLabel === 'Out'
+          ? 'bg-rose-50 text-rose-700 border-rose-200'
+          : metrics.shopWindowLabel === 'Low'
+            ? 'bg-amber-50 text-amber-700 border-amber-200'
+            : metrics.shopWindowLabel === 'On List'
+              ? 'bg-sky-50 text-sky-700 border-sky-200'
+              : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="min-w-0 flex-1 cursor-pointer" data-inspect-id="${staple.id}">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-sm font-bold text-slate-900 hover:text-emerald-700 transition">${staple.name}</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${badgeClass}">${metrics.shopWindowLabel}</span>
+                <span class="text-[11px] text-slate-400">${staple.category}</span>
+              </div>
+              ${staple.note ? `<div class="text-xs text-emerald-700 font-medium mt-1">${staple.note}</div>` : ''}
+              <div class="text-xs text-slate-500 mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
+                <span>Last bought: <strong class="font-medium text-slate-700">${formatDate(metrics.lastDate)}</strong> (${metrics.daysSince}d ago)</span>
+                <span>Cycle: <strong class="font-medium text-slate-700">${staple.asNeeded ? 'As Needed' : `${metrics.avgCycle}d`}</strong></span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+              <button data-action="store" data-id="${staple.id}" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition ${staple.store === 'Walmart' ? 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100' : 'bg-sky-50 text-sky-800 border-sky-200 hover:bg-sky-100'}" title="Tap to switch store">
+                ${staple.store}
+              </button>
+              <button data-action="list" data-id="${staple.id}" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition ${staple.manualOnList ? 'bg-sky-600 text-white border-sky-600' : 'bg-white hover:bg-sky-50 text-sky-700 border-slate-200'}">
+                ${staple.manualOnList ? 'On List ✓' : '+ List'}
+              </button>
+              <button data-action="low" data-id="${staple.id}" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition ${staple.overrideStatus === 'low' ? 'bg-amber-500 text-white border-amber-500' : 'bg-white hover:bg-amber-50 text-amber-700 border-slate-200'}">
+                Low
+              </button>
+              <button data-action="out" data-id="${staple.id}" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition ${staple.overrideStatus === 'out' ? 'bg-rose-600 text-white border-rose-600' : 'bg-white hover:bg-rose-50 text-rose-700 border-slate-200'}">
+                Out
+              </button>
+              <button data-action="bought" data-id="${staple.id}" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition">
+                Bought
+              </button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderMeals(enriched) {
+      const byId = {};
+      enriched.forEach(x => { byId[x.staple.id] = x; });
+
+      let readyCount = 0;
+      const cards = state.meals.map(meal => {
+        const ingredients = meal.stapleIds.map(id => byId[id]).filter(Boolean);
+        const missing = ingredients.filter(x => x.metrics.status === 'out');
+        const isReady = missing.length === 0;
+        if (isReady) readyCount++;
+        const isPlanned = state.plannedMealIds.has(meal.id);
+
+        const statusBadge = isReady
+          ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Ready to Make</span>'
+          : `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">Missing ${missing.length}</span>`;
+
+        const chips = ingredients.map(({ staple, metrics }) => {
+          const cls = metrics.status === 'out'
+            ? 'bg-rose-50 text-rose-700 border-rose-200'
+            : metrics.status === 'low'
+              ? 'bg-amber-50 text-amber-700 border-amber-200'
+              : 'bg-slate-50 text-slate-700 border-slate-200';
+          return `<span class="px-2 py-0.5 rounded-lg text-[11px] font-medium border ${cls}">${staple.name}</span>`;
+        }).join('');
+
+        return `
+          <div class="bg-white rounded-2xl border ${isPlanned ? 'border-emerald-400 ring-1 ring-emerald-200' : 'border-slate-200'} p-4 shadow-xs flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">${meal.name}</h3>
+                  ${meal.note ? `<p class="text-xs text-slate-500 mt-0.5">${meal.note}</p>` : ''}
+                </div>
+                ${statusBadge}
+              </div>
+              <div class="flex flex-wrap gap-1.5 mt-3">${chips}</div>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+              <button data-plan-meal="${meal.id}" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${isPlanned ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'}">
+                ${isPlanned ? 'Planned This Week ✓' : 'Plan This Week'}
+              </button>
+              ${!isReady ? `<button data-add-missing="${meal.id}" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition">Add Missing to List</button>` : ''}
+            </div>
+          </div>`;
+      }).join('');
+
+      document.getElementById('badge-meals-count').textContent = readyCount;
+      document.getElementById('meals-list-container').innerHTML = cards;
+    }
+
+    function renderCostAnalysis(enriched) {
+      const allPurchases = [];
+      const catTotals = {};
+
+      enriched.forEach(({ staple }) => {
+        staple.history.forEach(h => {
+          allPurchases.push({ ...h, category: staple.category, name: staple.name });
+          catTotals[staple.category] = (catTotals[staple.category] || 0) + h.price;
+        });
+      });
+
+      const thirtyDaysAgo = addDays(state.simDate, -30);
+      const recent30 = allPurchases.filter(p => parseDate(p.date) >= thirtyDaysAgo);
+      const spend30 = recent30.reduce((sum, p) => sum + p.price, 0);
+
+      document.getElementById('cost-30d').textContent = `$${spend30.toFixed(2)}`;
+      document.getElementById('cost-avg-week').textContent = `$${(spend30 / 4.28).toFixed(2)}`;
+      const uniqueDates = new Set(allPurchases.map(p => `${p.date}|${p.store}`));
+      document.getElementById('cost-receipt-count').textContent = uniqueDates.size;
+
+      const sortedCats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+      document.getElementById('cost-top-cat').textContent = sortedCats.length ? sortedCats[0][0] : '—';
+
+      const ctxCat = document.getElementById('chart-category').getContext('2d');
+      if (categoryChart) categoryChart.destroy();
+      categoryChart = new Chart(ctxCat, {
+        type: 'doughnut',
+        data: {
+          labels: sortedCats.map(c => c[0]),
+          datasets: [{
+            data: sortedCats.map(c => Math.round(c[1] * 100) / 100),
+            backgroundColor: ['#059669', '#0284c7', '#d97706', '#e11d48', '#7c3aed', '#475569', '#0d9488'],
+            borderWidth: 2,
+            borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }
+        }
+      });
+
+      const weekLabels = [];
+      const weekTotals = [];
+      for (let w = 4; w >= 0; w--) {
+        const end = addDays(state.simDate, -w * 7);
+        const start = addDays(end, -6);
+        const label = `${start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+        const total = allPurchases
+          .filter(p => {
+            const d = parseDate(p.date);
+            return d >= start && d <= end;
+          })
+          .reduce((s, p) => s + p.price, 0);
+        weekLabels.push(label);
+        weekTotals.push(Math.round(total * 100) / 100);
+      }
+
+      const ctxWeek = document.getElementById('chart-weekly').getContext('2d');
+      if (weeklyChart) weeklyChart.destroy();
+      weeklyChart = new Chart(ctxWeek, {
+        type: 'bar',
+        data: {
+          labels: weekLabels,
+          datasets: [{ label: 'Food Spend ($)', data: weekTotals, backgroundColor: '#10b981', borderRadius: 6 }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { callback: v => `$${v}` } } }
+        }
+      });
+
+      const tbody = document.getElementById('cost-breakdown-body');
+      const rows = [...enriched].sort((a, b) => {
+        const estA = (30 / Math.max(1, a.metrics.avgCycle)) * a.metrics.lastPrice;
+        const estB = (30 / Math.max(1, b.metrics.avgCycle)) * b.metrics.lastPrice;
+        return estB - estA;
+      });
+
+      tbody.innerHTML = rows.map(({ staple, metrics }) => {
+        const monthlyEst = (30 / Math.max(1, metrics.avgCycle)) * metrics.lastPrice;
+        return `
+          <tr>
+            <td class="py-2.5 pr-3 font-semibold text-slate-900">${staple.name}</td>
+            <td class="py-2.5 px-3 text-slate-500">${staple.category}</td>
+            <td class="py-2.5 px-3 text-slate-600">${staple.asNeeded ? 'As Needed' : `${metrics.avgCycle}d`}</td>
+            <td class="py-2.5 px-3 text-slate-700">$${metrics.lastPrice.toFixed(2)}</td>
+            <td class="py-2.5 pl-3 text-right font-semibold text-emerald-700">$${monthlyEst.toFixed(2)}</td>
+          </tr>`;
+      }).join('');
+    }
+
+    function openReceiptReview(sampleKey, customFilename = null) {
+      const template = SAMPLE_RECEIPTS[sampleKey] || SAMPLE_RECEIPTS.aldi;
+      state.pendingReceipt = {
+        store: customFilename ? `Uploaded Receipt (${customFilename.slice(0, 18)})` : template.store,
+        date: toISODate(state.simDate),
+        lines: template.lines.map((l, idx) => ({ ...l, uid: idx, include: l.isFood }))
+      };
+      renderReceiptReview();
+    }
+
+    function renderReceiptReview() {
+      const panel = document.getElementById('receipt-review-panel');
+      if (!state.pendingReceipt) {
+        panel.classList.add('hidden');
+        return;
+      }
+      panel.classList.remove('hidden');
+      document.getElementById('parsed-store-name').textContent = state.pendingReceipt.store;
+      document.getElementById('parsed-receipt-date').textContent = formatDate(parseDate(state.pendingReceipt.date));
+
+      const foodTotal = state.pendingReceipt.lines.filter(l => l.include).reduce((s, l) => s + Number(l.price || 0), 0);
+      document.getElementById('parsed-food-total').textContent = `$${foodTotal.toFixed(2)}`;
+
+      document.getElementById('parsed-items-list').innerHTML = state.pendingReceipt.lines.map(l => `
+        <div class="flex items-center justify-between gap-3 p-2.5 rounded-xl border ${l.include ? 'border-emerald-200 bg-emerald-50/30' : 'border-slate-200 bg-slate-50 opacity-60'}">
+          <label class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer">
+            <input type="checkbox" data-receipt-toggle="${l.uid}" ${l.include ? 'checked' : ''} class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" />
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-bold text-slate-900">${l.name}</span>
+                ${l.isFood
+                  ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600">${l.matchId ? 'Matches Staple' : 'New Staple'}</span>`
+                  : `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 font-medium">Filtered Non-Food</span>`}
+              </div>
+              <div class="text-[11px] text-slate-400 font-mono truncate">${l.raw}</div>
+            </div>
+          </label>
+          <div class="flex items-center gap-1 shrink-0">
+            <span class="text-xs text-slate-400">$</span>
+            <input type="number" step="0.01" min="0" value="${l.price.toFixed(2)}" data-receipt-price="${l.uid}" class="w-16 px-2 py-1 text-xs font-semibold text-right bg-white border border-slate-200 rounded-lg" />
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function syncModalReadout(staple) {
+      const m = computeMetrics(staple);
+      document.getElementById('modal-cycle').textContent = staple.asNeeded ? 'As Needed' : `${m.avgCycle} days`;
+      document.getElementById('modal-variability').textContent = `± ${m.variability} days`;
+      document.getElementById('modal-remaining').textContent = m.shopWindowLabel;
+      document.getElementById('modal-slider-cycle').value = Math.min(90, Math.max(3, Math.round(m.avgCycle)));
+      document.getElementById('modal-slider-cycle-val').textContent = staple.asNeeded ? 'As Needed' : `${Math.round(m.avgCycle)} days`;
+      document.getElementById('modal-slider-rem').value = Math.min(90, Math.max(0, m.estDaysLeft));
+      document.getElementById('modal-slider-rem-val').textContent = `${m.estDaysLeft} days`;
+      document.querySelectorAll('.bucket-btn').forEach(btn => {
+        const bVal = Number(btn.dataset.bucket);
+        const match = bVal === 0 ? Boolean(staple.asNeeded) : (!staple.asNeeded && bVal === Math.round(m.avgCycle));
+        btn.classList.toggle('bg-emerald-600', match);
+        btn.classList.toggle('text-white', match);
+        btn.classList.toggle('border-emerald-600', match);
+      });
+    }
+
+    function openItemModal(id) {
+      const staple = state.staples.find(s => s.id === id);
+      if (!staple) return;
+      activeModalItemId = id;
+      document.getElementById('modal-item-name').textContent = staple.name;
+      const amtEl = document.getElementById('modal-item-amount');
+      amtEl.textContent = staple.amount || '';
+      amtEl.classList.toggle('hidden', !staple.amount);
+      document.getElementById('modal-item-cat').textContent = staple.category;
+      document.getElementById('modal-item-note').value = staple.note || '';
+      syncModalReadout(staple);
+
+      const sorted = [...staple.history].sort((a, b) => parseDate(b.date) - parseDate(a.date));
+      document.getElementById('modal-history-list').innerHTML = sorted.map(h => `
+        <div class="flex items-center justify-between text-xs py-2 px-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div>
+            <span class="font-semibold text-slate-800">${formatDate(parseDate(h.date))}</span>
+            <span class="text-slate-400 ml-1.5">· ${h.store}</span>
+          </div>
+          <span class="font-semibold text-slate-700">$${h.price.toFixed(2)}</span>
+        </div>
+      `).join('');
+
+      document.getElementById('item-modal').classList.remove('hidden');
+    }
+
+    // Event Listeners
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeTab = btn.dataset.tab;
+        renderAll();
+      });
+    });
+
+    document.getElementById('home-search').addEventListener('input', e => {
+      state.searchQuery = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('home-category-filter').addEventListener('change', e => {
+      state.categoryFilter = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('shop-list-container').addEventListener('change', e => {
+      const id = e.target.dataset.shopCheck;
+      if (!id) return;
+      if (e.target.checked) state.checkedShopIds.add(id);
+      else state.checkedShopIds.delete(id);
+      renderAll();
+    });
+
+    document.getElementById('shop-list-container').addEventListener('click', e => {
+      const skipBtn = e.target.closest('button[data-skip-item]');
+      if (skipBtn) {
+        const staple = state.staples.find(s => s.id === skipBtn.dataset.skipItem);
+        if (staple) {
+          staple.skippedThisWeek = true;
+          staple.manualOnList = false;
+          state.checkedShopIds.delete(staple.id);
+          renderAll();
+          showToast(`Skipped ${staple.name} for this week (not marked bought)`);
+        }
+        return;
+      }
+      const upBtn = e.target.closest('button[data-move-up]');
+      const downBtn = e.target.closest('button[data-move-down]');
+      const btn = upBtn || downBtn;
+      if (!btn) return;
+      const id = upBtn ? upBtn.dataset.moveUp : downBtn.dataset.moveDown;
+      const storeName = btn.dataset.store;
+      const dir = upBtn ? -1 : 1;
+
+      const storeShopItems = state.staples
+        .filter(s => (s.store === 'Walmart' ? 'Walmart' : 'Aldi') === storeName && computeMetrics(s).needsThisWeek)
+        .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+
+      const idx = storeShopItems.findIndex(s => s.id === id);
+      const swapIdx = idx + dir;
+      if (idx < 0 || swapIdx < 0 || swapIdx >= storeShopItems.length) return;
+
+      const a = storeShopItems[idx];
+      const b = storeShopItems[swapIdx];
+      const tmp = a.sortOrder;
+      a.sortOrder = b.sortOrder;
+      b.sortOrder = tmp;
+      renderAll();
+    });
+
+    document.getElementById('btn-complete-shop').addEventListener('click', () => {
+      const todayISO = toISODate(state.simDate);
+      let count = 0;
+      state.checkedShopIds.forEach(id => {
+        const s = state.staples.find(x => x.id === id);
+        if (s) {
+          const lastPrice = s.history[s.history.length - 1]?.price || 4.00;
+          s.history.push({ date: todayISO, price: lastPrice, store: 'Weekly Shop' });
+          s.overrideStatus = null;
+          s.manualOnList = false;
+          s.manualDaysLeft = null;
+          count++;
+        }
+      });
+      state.checkedShopIds.clear();
+      renderAll();
+      showToast(`Marked ${count} item${count > 1 ? 's' : ''} bought today`);
+    });
+
+    document.getElementById('home-list-container').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-action]');
+      if (btn) {
+        const { action, id } = btn.dataset;
+        const staple = state.staples.find(s => s.id === id);
+        if (!staple) return;
+
+        if (action === 'store') {
+          staple.store = staple.store === 'Walmart' ? 'Aldi' : 'Walmart';
+          showToast(`${staple.name} set to ${staple.store}`);
+        } else if (action === 'list') {
+          staple.skippedThisWeek = false;
+          staple.manualOnList = !staple.manualOnList;
+          showToast(staple.manualOnList ? `${staple.name} added to Shop List` : `${staple.name} removed from Shop List`);
+        } else if (action === 'low') {
+          staple.skippedThisWeek = false;
+          staple.overrideStatus = staple.overrideStatus === 'low' ? null : 'low';
+          showToast(staple.overrideStatus ? `${staple.name} marked Low` : `${staple.name} override cleared`);
+        } else if (action === 'out') {
+          staple.skippedThisWeek = false;
+          staple.overrideStatus = staple.overrideStatus === 'out' ? null : 'out';
+          showToast(staple.overrideStatus ? `${staple.name} marked Out` : `${staple.name} override cleared`);
+        } else if (action === 'bought') {
+          openBoughtModal(staple.id);
+          return;
+        }
+        renderAll();
+        return;
+      }
+
+      const inspectEl = e.target.closest('[data-inspect-id]');
+      if (inspectEl) {
+        openItemModal(inspectEl.dataset.inspectId);
+      }
+    });
+
+    document.getElementById('meals-list-container').addEventListener('click', e => {
+      const planBtn = e.target.closest('button[data-plan-meal]');
+      if (planBtn) {
+        const id = planBtn.dataset.planMeal;
+        if (state.plannedMealIds.has(id)) state.plannedMealIds.delete(id);
+        else state.plannedMealIds.add(id);
+        renderAll();
+        return;
+      }
+      const addMissingBtn = e.target.closest('button[data-add-missing]');
+      if (addMissingBtn) {
+        const meal = state.meals.find(m => m.id === addMissingBtn.dataset.addMissing);
+        if (!meal) return;
+        let flagged = 0;
+        meal.stapleIds.forEach(sid => {
+          const s = state.staples.find(x => x.id === sid);
+          if (s && computeMetrics(s).status === 'out') {
+            s.manualOnList = true;
+            flagged++;
+          }
+        });
+        state.activeTab = 'shop';
+        renderAll();
+        showToast(flagged ? `Confirmed ${flagged} missing item${flagged > 1 ? 's' : ''} on Shop List` : 'All items are on your Shop List');
+      }
+    });
+
+    document.getElementById('btn-open-meal-modal').addEventListener('click', () => {
+      document.getElementById('meal-staple-picker').innerHTML = state.staples.map(s => `
+        <label class="flex items-center gap-2 text-xs text-slate-800 py-1 px-2 rounded-lg hover:bg-white cursor-pointer">
+          <input type="checkbox" name="meal-staple" value="${s.id}" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" />
+          <span>${s.name}</span>
+        </label>
+      `).join('');
+      document.getElementById('meal-modal').classList.remove('hidden');
+    });
+
+    document.getElementById('btn-close-meal-modal').addEventListener('click', () => {
+      document.getElementById('meal-modal').classList.add('hidden');
+    });
+
+    document.getElementById('add-meal-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('new-meal-name').value.trim();
+      const note = document.getElementById('new-meal-note').value.trim();
+      const stapleIds = Array.from(document.querySelectorAll('input[name="meal-staple"]:checked')).map(cb => cb.value);
+      if (!name || stapleIds.length === 0) {
+        showToast('Enter a meal name and pick at least one staple');
+        return;
+      }
+      state.meals.unshift({ id: `meal_${Date.now()}`, name, note, stapleIds });
+      document.getElementById('add-meal-form').reset();
+      document.getElementById('meal-modal').classList.add('hidden');
+      renderAll();
+      showToast(`Added "${name}"`);
+    });
+
+    document.querySelectorAll('.sample-receipt-btn').forEach(btn => {
+      btn.addEventListener('click', () => openReceiptReview(btn.dataset.sample));
+    });
+
+    document.getElementById('receipt-file-input').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      openReceiptReview('aldi', file.name);
+      e.target.value = '';
+    });
+
+    document.getElementById('parsed-items-list').addEventListener('change', e => {
+      if (!state.pendingReceipt) return;
+      if (e.target.dataset.receiptToggle !== undefined) {
+        const uid = Number(e.target.dataset.receiptToggle);
+        const line = state.pendingReceipt.lines.find(l => l.uid === uid);
+        if (line) {
+          line.include = e.target.checked;
+          renderReceiptReview();
+        }
+      }
+      if (e.target.dataset.receiptPrice !== undefined) {
+        const uid = Number(e.target.dataset.receiptPrice);
+        const line = state.pendingReceipt.lines.find(l => l.uid === uid);
+        if (line) {
+          line.price = Math.max(0, parseFloat(e.target.value) || 0);
+          const foodTotal = state.pendingReceipt.lines.filter(l => l.include).reduce((s, l) => s + l.price, 0);
+          document.getElementById('parsed-food-total').textContent = `$${foodTotal.toFixed(2)}`;
+        }
+      }
+    });
+
+    document.getElementById('btn-cancel-receipt').addEventListener('click', () => {
+      state.pendingReceipt = null;
+      renderReceiptReview();
+    });
+
+    document.getElementById('btn-import-receipt').addEventListener('click', () => {
+      if (!state.pendingReceipt) return;
+      const included = state.pendingReceipt.lines.filter(l => l.include);
+      included.forEach(line => {
+        const existing = line.matchId ? state.staples.find(s => s.id === line.matchId) : null;
+        if (existing) {
+          existing.history.push({ date: state.pendingReceipt.date, price: line.price, store: state.pendingReceipt.store });
+          existing.overrideStatus = null;
+          existing.manualOnList = false;
+          existing.manualDaysLeft = null;
+          state.checkedShopIds.delete(existing.id);
+        } else {
+          state.staples.push({
+            id: `item_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            name: line.name,
+            amount: '',
+            category: line.category === 'Household' ? 'Pantry & Dry' : line.category,
+            defaultCycle: 14,
+            overrideStatus: null,
+            history: [{ date: state.pendingReceipt.date, price: line.price, store: state.pendingReceipt.store }]
+          });
+        }
+      });
+      state.pendingReceipt = null;
+      renderReceiptReview();
+      state.activeTab = 'home';
+      renderAll();
+      showToast(`Imported ${included.length} food items from receipt`);
+    });
+
+    document.getElementById('btn-close-item-modal').addEventListener('click', () => {
+      document.getElementById('item-modal').classList.add('hidden');
+    });
+    document.getElementById('btn-open-add-modal').addEventListener('click', () => {
+      document.getElementById('add-modal').classList.remove('hidden');
+    });
+    document.getElementById('btn-close-add-modal').addEventListener('click', () => {
+      document.getElementById('add-modal').classList.add('hidden');
+    });
+    document.getElementById('add-staple-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('new-name').value.trim();
+      const note = document.getElementById('new-note').value.trim();
+      const category = document.getElementById('new-category').value;
+      const price = parseFloat(document.getElementById('new-price').value) || 0;
+      const cycle = parseInt(document.getElementById('new-cycle').value, 10);
+      const status = document.getElementById('new-status').value;
+      if (!name) return;
+
+      state.staples.push({
+        id: `custom_${Date.now()}`,
+        store: 'Aldi',
+        sortOrder: state.staples.length,
+        name,
+        note,
+        category,
+        defaultCycle: cycle === 0 ? 30 : cycle,
+        asNeeded: cycle === 0,
+        overrideStatus: status === 'full' ? null : status,
+        history: [{ date: toISODate(state.simDate), price, store: 'Initial Entry' }]
+      });
+      document.getElementById('add-staple-form').reset();
+      document.getElementById('add-modal').classList.add('hidden');
+      renderAll();
+      showToast(`Added ${name}`);
+    });
+
+    document.querySelectorAll('.bucket-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const staple = state.staples.find(s => s.id === activeModalItemId);
+        if (!staple) return;
+        const val = Number(btn.dataset.bucket);
+        if (val === 0) {
+          staple.asNeeded = true;
+        } else {
+          staple.asNeeded = false;
+          staple.manualCycle = val;
+          staple.defaultCycle = val;
+        }
+        syncModalReadout(staple);
+        renderAll();
+      });
+    });
+
+    document.getElementById('modal-item-note').addEventListener('input', e => {
+      const staple = state.staples.find(s => s.id === activeModalItemId);
+      if (!staple) return;
+      staple.note = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('modal-slider-cycle').addEventListener('input', e => {
+      const staple = state.staples.find(s => s.id === activeModalItemId);
+      if (!staple) return;
+      const val = Number(e.target.value);
+      staple.asNeeded = false;
+      staple.manualCycle = val;
+      staple.defaultCycle = val;
+      syncModalReadout(staple);
+      renderAll();
+    });
+
+    document.getElementById('modal-slider-rem').addEventListener('input', e => {
+      const staple = state.staples.find(s => s.id === activeModalItemId);
+      if (!staple) return;
+      const val = Number(e.target.value);
+      const m = computeMetrics(staple);
+      staple.overrideStatus = val === 0 ? 'out' : (val <= 2 ? 'low' : null);
+      staple.manualDaysLeft = val + m.daysSince;
+      syncModalReadout(staple);
+      renderAll();
+    });
+
+    let activeBoughtItemId = null;
+
+    function openBoughtModal(id) {
+      const staple = state.staples.find(s => s.id === id);
+      if (!staple) return;
+      activeBoughtItemId = id;
+      document.getElementById('bought-item-name').textContent = staple.name;
+      document.getElementById('bought-date').value = toISODate(state.simDate);
+      document.getElementById('bought-price').value = '';
+      document.getElementById('bought-store').value = staple.store === 'Walmart' ? 'Walmart' : 'Aldi';
+      document.getElementById('bought-modal').classList.remove('hidden');
+    }
+
+    document.getElementById('btn-close-bought-modal').addEventListener('click', () => {
+      document.getElementById('bought-modal').classList.add('hidden');
+    });
+
+    document.getElementById('bought-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const staple = state.staples.find(s => s.id === activeBoughtItemId);
+      if (!staple) return;
+      const dateVal = document.getElementById('bought-date').value || toISODate(state.simDate);
+      const rawPrice = document.getElementById('bought-price').value.trim();
+      const priceVal = rawPrice === '' ? 0 : Math.max(0, parseFloat(rawPrice) || 0);
+      const storeVal = document.getElementById('bought-store').value;
+
+      staple.store = storeVal;
+      staple.history.push({ date: dateVal, price: priceVal, store: storeVal });
+      staple.overrideStatus = null;
+      staple.manualOnList = false;
+      staple.skippedThisWeek = false;
+      staple.manualDaysLeft = null;
+      state.checkedShopIds.delete(staple.id);
+
+      document.getElementById('bought-modal').classList.add('hidden');
+      renderAll();
+      showToast(`Logged ${staple.name} (${formatDate(parseDate(dateVal))})`);
+    });
+
+    // Init
+    renderAll();
+  </script>
+
+  <!-- Auth Modal (for live Supabase sync) -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl border border-slate-200 p-6 space-y-4">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center">
+          <i data-lucide="shopping-basket" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Schmidt Pantry</h2>
+          <p class="text-xs text-slate-500">Sign in to sync with your household</p>
+        </div>
+      </div>
+      <form id="auth-form" class="space-y-3">
+        <input id="auth-email" type="email" required placeholder="Email" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        <input id="auth-password" type="password" required placeholder="Password" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        <div class="flex gap-2">
+          <button type="submit" data-mode="signin" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">Sign In</button>
+          <button type="button" id="btn-signup" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">Sign Up</button>
+        </div>
+      </form>
+      <p id="auth-error" class="hidden text-xs text-rose-600 font-medium"></p>
+    </div>
+  </div>
+  <script>
+    (async function initSupabaseSync() {
+      try {
+        const res = await fetch('/.netlify/functions/get-config');
+        if (!res.ok) return;
+        const cfg = await res.json();
+        if (!cfg.supabaseUrl || !cfg.supabaseAnonKey || !window.supabase) return;
+        const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+        window.__sb = sb;
+
+        const { data: { session } } = await sb.auth.getSession();
+        if (!session) {
+          document.getElementById('auth-modal').classList.remove('hidden');
+        } else {
+          await sb.rpc('join_default_household');
+          await loadFromSupabase(sb);
+        }
+
+        document.getElementById('auth-form').addEventListener('submit', async e => {
+          e.preventDefault();
+          const email = document.getElementById('auth-email').value.trim();
+          const password = document.getElementById('auth-password').value;
+          const { error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) {
+            const errEl = document.getElementById('auth-error');
+            errEl.textContent = error.message;
+            errEl.classList.remove('hidden');
+            return;
+          }
+          document.getElementById('auth-modal').classList.add('hidden');
+          await sb.rpc('join_default_household');
+          await loadFromSupabase(sb);
+        });
+
+        document.getElementById('btn-signup').addEventListener('click', async () => {
+          const email = document.getElementById('auth-email').value.trim();
+          const password = document.getElementById('auth-password').value;
+          const { error } = await sb.auth.signUp({ email, password });
+          const errEl = document.getElementById('auth-error');
+          errEl.textContent = error ? error.message : 'Account created! Check your email or tap Sign In.';
+          errEl.classList.remove('hidden');
+        });
+      } catch (e) {
+        console.log('Running in local preview mode');
+      }
+    })();
+
+    async function loadFromSupabase(sb) {
+      const { data: staples } = await sb.from('staples').select('*, purchase_history(*)').order('sort_order');
+      if (staples && staples.length) {
+        state.staples = staples.map(s => ({
+          id: s.slug,
+          dbId: s.id,
+          householdId: s.household_id,
+          name: s.name,
+          category: s.category,
+          store: s.store,
+          defaultCycle: s.default_cycle_days,
+          manualCycle: s.manual_cycle_days,
+          manualDaysLeft: s.manual_days_left,
+          overrideStatus: s.override_status,
+          manualOnList: s.manual_on_list,
+          skippedThisWeek: s.skipped_this_week,
+          asNeeded: s.as_needed,
+          weekly: s.weekly,
+          note: s.note,
+          sortOrder: s.sort_order,
+          history: (s.purchase_history || []).map(h => ({ date: h.purchased_at, price: Number(h.price), store: h.store }))
+        }));
+        renderAll();
+      }
+    }
+  </script>
+</body>
+</html>

@@ -120,7 +120,6 @@
             <option value="Produce">Produce</option>
             <option value="Meat & Deli">Meat &amp; Deli</option>
             <option value="Pantry & Dry">Pantry &amp; Dry</option>
-            <option value="Frozen">Frozen</option>
             <option value="Bakery">Bakery</option>
             <option value="Beverages">Beverages</option>
             <option value="Household & One-Off">Household &amp; One-Off</option>
@@ -379,8 +378,7 @@
               <option value="Produce">Produce</option>
               <option value="Meat & Deli">Meat &amp; Deli</option>
               <option value="Pantry & Dry">Pantry &amp; Dry</option>
-              <option value="Frozen">Frozen</option>
-              <option value="Bakery">Bakery</option>
+                <option value="Bakery">Bakery</option>
               <option value="Beverages">Beverages</option>
               <option value="Household & One-Off">Household &amp; One-Off</option>
             </select>
@@ -527,8 +525,8 @@
       // === OUT / RUNNING LOW ===
       { id: 'ketchup', name: 'Ketchup', amount: '', category: 'Pantry & Dry', defaultCycle: 45, overrideStatus: 'out', history: [{ date: '2026-10-28', price: 2.99, store: 'Aldi' }] },
       { id: 'salted_butter', name: 'Salted Butter', amount: '', category: 'Dairy & Eggs', defaultCycle: 14, overrideStatus: 'low', history: [{ date: '2026-11-29', price: 3.99, store: 'Aldi' }] },
-      { id: 'frozen_broccoli', name: 'Frozen Broccoli', amount: '', category: 'Frozen', defaultCycle: 14, overrideStatus: 'low', history: [{ date: '2026-11-29', price: 1.89, store: 'Aldi' }] },
-      { id: 'premade_burgers', name: 'Premade Burgers', amount: '', category: 'Frozen', defaultCycle: 21, overrideStatus: 'low', history: [{ date: '2026-11-22', price: 8.99, store: 'Walmart' }] },
+      { id: 'frozen_broccoli', name: 'Frozen Broccoli', amount: '', category: 'Produce', defaultCycle: 14, overrideStatus: 'low', history: [{ date: '2026-11-29', price: 1.89, store: 'Aldi' }] },
+      { id: 'premade_burgers', name: 'Premade Burgers', amount: '', category: 'Meat & Deli', defaultCycle: 21, overrideStatus: 'low', history: [{ date: '2026-11-22', price: 8.99, store: 'Walmart' }] },
       { id: 'cuties', name: 'Mandarins', amount: '', category: 'Produce', defaultCycle: 14, overrideStatus: 'low', history: [{ date: '2026-12-03', price: 3.99, store: 'Aldi' }] },
       { id: 'choc_chips', name: 'Dark Chocolate Chips', amount: '', category: 'Pantry & Dry', defaultCycle: 30, overrideStatus: 'low', history: [{ date: '2026-11-15', price: 2.79, store: 'Aldi' }] },
 
@@ -542,7 +540,7 @@
       { id: 'chicken_breast', name: 'Chicken Breasts', amount: '', category: 'Meat & Deli', defaultCycle: 7, weekly: true, overrideStatus: null, history: [{ date: '2026-12-05', price: 18.50, store: 'Aldi' }, { date: '2026-12-12', price: 20.10, store: 'Aldi' }] },
       { id: 'sweet_potatoes', name: 'Sweet Potatoes', amount: '', category: 'Produce', defaultCycle: 7, weekly: true, overrideStatus: null, history: [{ date: '2026-12-12', price: 3.88, store: 'Aldi' }] },
       { id: 'bananas', name: 'Bananas', amount: '', category: 'Produce', defaultCycle: 7, weekly: true, overrideStatus: null, history: [{ date: '2026-12-05', price: 1.89, store: 'Aldi' }, { date: '2026-12-12', price: 1.98, store: 'Aldi' }] },
-      { id: 'frozen_strawberries', name: 'Frozen Strawberries', note: 'Grab 1 or 2 bags', amount: '', category: 'Frozen', defaultCycle: 7, weekly: true, overrideStatus: null, history: [{ date: '2026-12-12', price: 8.58, store: 'Aldi' }] },
+      { id: 'frozen_strawberries', name: 'Frozen Strawberries', note: 'Grab 1 or 2 bags', amount: '', category: 'Produce', defaultCycle: 7, weekly: true, overrideStatus: null, history: [{ date: '2026-12-12', price: 8.58, store: 'Aldi' }] },
       { id: 'green_grapes', name: 'Green Grapes', amount: '', category: 'Produce', defaultCycle: 7, weekly: true, overrideStatus: null, history: [{ date: '2026-12-12', price: 4.06, store: 'Aldi' }] },
       { id: 'red_grapes', name: 'Red / Purple Grapes', amount: '', category: 'Produce', defaultCycle: 7, weekly: true, overrideStatus: null, history: [{ date: '2026-12-12', price: 3.58, store: 'Aldi' }] },
       { id: 'sourdough_small', name: 'Small / Sliced Sourdough', amount: '', category: 'Bakery', defaultCycle: 7, weekly: true, overrideStatus: null, history: [{ date: '2026-12-12', price: 6.98, store: 'Aldi' }] },
@@ -569,20 +567,20 @@
       { id: 'pepperoni', name: 'Regular Pepperoni', amount: '', category: 'Meat & Deli', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-12', price: 2.79, store: 'Aldi' }] },
       { id: 'turkey_pepperoni', name: 'Turkey Pepperoni', amount: '', category: 'Meat & Deli', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-12', price: 2.89, store: 'Aldi' }] },
       { id: 'bacon', name: 'Bacon', amount: '', category: 'Meat & Deli', defaultCycle: 30, asNeeded: true, overrideStatus: null, history: [{ date: '2026-12-06', price: 4.99, store: 'Aldi' }] },
-      { id: 'turkey_burgers', name: 'Turkey Burgers', amount: '', category: 'Frozen', defaultCycle: 21, overrideStatus: null, history: [{ date: '2026-12-12', price: 9.96, store: 'Walmart' }] },
-      { id: 'pretzel_buns', name: 'Pretzel Buns', amount: '', category: 'Frozen', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-12', price: 4.98, store: 'Walmart' }] },
-      { id: 'big_sourdough', name: 'Big Sourdough Loaf', amount: '', category: 'Frozen', defaultCycle: 21, overrideStatus: null, history: [{ date: '2026-12-06', price: 5.49, store: 'Bakery' }] },
-      { id: 'ground_chicken', name: 'Ground Chicken', amount: '', category: 'Frozen', defaultCycle: 14, overrideStatus: null, history: [{ date: '2026-12-06', price: 7.98, store: 'Aldi' }] },
-      { id: 'ground_beef', name: 'Ground Beef', amount: '', category: 'Frozen', defaultCycle: 14, overrideStatus: null, history: [{ date: '2026-12-04', price: 9.98, store: 'Aldi' }] },
-      { id: 'pork_chops', name: 'Thinly Sliced Pork Chops', amount: '', category: 'Frozen', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-01', price: 9.49, store: 'Aldi' }] },
-      { id: 'pork_roast', name: 'Pork Roast', amount: '', category: 'Frozen', defaultCycle: 60, asNeeded: true, overrideStatus: null, history: [{ date: '2026-11-28', price: 11.99, store: 'Aldi' }] },
-      { id: 'chicken_thighs', name: 'Chicken Thighs', amount: '', category: 'Frozen', defaultCycle: 21, overrideStatus: null, history: [{ date: '2026-12-02', price: 9.99, store: 'Aldi' }] },
-      { id: 'frozen_green_beans', name: 'Frozen Green Beans', amount: '', category: 'Frozen', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-05', price: 3.96, store: 'Walmart' }] },
-      { id: 'frozen_peppers_onions', name: 'Frozen Peppers & Onions', amount: '', category: 'Frozen', defaultCycle: 21, overrideStatus: null, history: [{ date: '2026-12-05', price: 2.29, store: 'Aldi' }] },
-      { id: 'frozen_peas', name: 'Frozen Peas', amount: '', category: 'Frozen', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-01', price: 1.29, store: 'Aldi' }] },
-      { id: 'frozen_peas_carrots', name: 'Frozen Peas & Carrots', amount: '', category: 'Frozen', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-01', price: 1.29, store: 'Aldi' }] },
-      { id: 'cauliflower_rice', name: 'Cauliflower Rice', amount: '', category: 'Frozen', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-05', price: 2.19, store: 'Aldi' }] },
-      { id: 'dry_yeast', name: 'Instant Dry Yeast', amount: '', category: 'Frozen', defaultCycle: 90, asNeeded: true, overrideStatus: null, history: [{ date: '2026-10-15', price: 4.99, store: 'Aldi' }] },
+      { id: 'turkey_burgers', name: 'Turkey Burgers', amount: '', category: 'Meat & Deli', defaultCycle: 21, overrideStatus: null, history: [{ date: '2026-12-12', price: 9.96, store: 'Walmart' }] },
+      { id: 'pretzel_buns', name: 'Pretzel Buns', amount: '', category: 'Bakery', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-12', price: 4.98, store: 'Walmart' }] },
+      { id: 'big_sourdough', name: 'Big Sourdough Loaf', amount: '', category: 'Bakery', defaultCycle: 21, overrideStatus: null, history: [{ date: '2026-12-06', price: 5.49, store: 'Bakery' }] },
+      { id: 'ground_chicken', name: 'Ground Chicken', amount: '', category: 'Meat & Deli', defaultCycle: 14, overrideStatus: null, history: [{ date: '2026-12-06', price: 7.98, store: 'Aldi' }] },
+      { id: 'ground_beef', name: 'Ground Beef', amount: '', category: 'Meat & Deli', defaultCycle: 14, overrideStatus: null, history: [{ date: '2026-12-04', price: 9.98, store: 'Aldi' }] },
+      { id: 'pork_chops', name: 'Thinly Sliced Pork Chops', amount: '', category: 'Meat & Deli', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-01', price: 9.49, store: 'Aldi' }] },
+      { id: 'pork_roast', name: 'Pork Roast', amount: '', category: 'Meat & Deli', defaultCycle: 60, asNeeded: true, overrideStatus: null, history: [{ date: '2026-11-28', price: 11.99, store: 'Aldi' }] },
+      { id: 'chicken_thighs', name: 'Chicken Thighs', amount: '', category: 'Meat & Deli', defaultCycle: 21, overrideStatus: null, history: [{ date: '2026-12-02', price: 9.99, store: 'Aldi' }] },
+      { id: 'frozen_green_beans', name: 'Frozen Green Beans', amount: '', category: 'Produce', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-05', price: 3.96, store: 'Walmart' }] },
+      { id: 'frozen_peppers_onions', name: 'Frozen Peppers & Onions', amount: '', category: 'Produce', defaultCycle: 21, overrideStatus: null, history: [{ date: '2026-12-05', price: 2.29, store: 'Aldi' }] },
+      { id: 'frozen_peas', name: 'Frozen Peas', amount: '', category: 'Produce', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-01', price: 1.29, store: 'Aldi' }] },
+      { id: 'frozen_peas_carrots', name: 'Frozen Peas & Carrots', amount: '', category: 'Produce', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-01', price: 1.29, store: 'Aldi' }] },
+      { id: 'cauliflower_rice', name: 'Cauliflower Rice', amount: '', category: 'Produce', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-05', price: 2.19, store: 'Aldi' }] },
+      { id: 'dry_yeast', name: 'Instant Dry Yeast', amount: '', category: 'Pantry & Dry', defaultCycle: 90, asNeeded: true, overrideStatus: null, history: [{ date: '2026-10-15', price: 4.99, store: 'Aldi' }] },
       { id: 'onions', name: 'Onions', amount: '', category: 'Produce', defaultCycle: 14, overrideStatus: null, history: [{ date: '2026-12-06', price: 2.49, store: 'Aldi' }] },
       { id: 'garlic', name: 'Garlic', amount: '', category: 'Produce', defaultCycle: 21, overrideStatus: null, history: [{ date: '2026-12-01', price: 1.49, store: 'Aldi' }] },
       { id: 'limes', name: 'Small Limes', amount: '', category: 'Produce', defaultCycle: 14, overrideStatus: null, history: [{ date: '2026-12-06', price: 1.99, store: 'Aldi' }] },
@@ -670,7 +668,7 @@
           { raw: '530810 6 Roll Paper Towel', name: 'Paper Towels (Non-Food)', matchId: null, category: 'Household', price: 8.99, isFood: false },
           { raw: '382745 FP Chicken Breasts 2x', name: 'Chicken Breasts', matchId: 'chicken_breast', category: 'Meat & Deli', price: 20.10, isFood: true },
           { raw: '589989 32Roll Bath Tissue', name: 'Bath Tissue (Non-Food)', matchId: null, category: 'Household', price: 14.69, isFood: false },
-          { raw: '294695 Frozen Strawberry 2x', name: 'Frozen Strawberries', matchId: 'frozen_strawberries', category: 'Frozen', price: 8.58, isFood: true },
+          { raw: '294695 Frozen Strawberry 2x', name: 'Frozen Strawberries', matchId: 'frozen_strawberries', category: 'Produce', price: 8.58, isFood: true },
           { raw: '262747 Bananas LRW', name: 'Bananas', matchId: 'bananas', category: 'Produce', price: 1.98, isFood: true }
         ]
       },
@@ -678,8 +676,8 @@
         store: 'Walmart',
         lines: [
           { raw: 'DNKN COFFEE', name: 'Coffee', matchId: 'coffee', category: 'Beverages', price: 8.97, isFood: true },
-          { raw: 'BB TKYBURGE', name: 'Turkey Burgers', matchId: 'turkey_burgers', category: 'Frozen', price: 9.96, isFood: true },
-          { raw: 'PRETZEL BUN', name: 'Pretzel Buns', matchId: 'pretzel_buns', category: 'Frozen', price: 4.98, isFood: true },
+          { raw: 'BB TKYBURGE', name: 'Turkey Burgers', matchId: 'turkey_burgers', category: 'Meat & Deli', price: 9.96, isFood: true },
+          { raw: 'PRETZEL BUN', name: 'Pretzel Buns', matchId: 'pretzel_buns', category: 'Bakery', price: 4.98, isFood: true },
           { raw: 'MS CROSS PL', name: 'Mainstays Plate (Non-Food)', matchId: null, category: 'Household', price: 14.92, isFood: false },
           { raw: 'BAR PRO SPA', name: 'Protein+ Spaghetti', matchId: 'spaghetti', category: 'Pantry & Dry', price: 2.88, isFood: true }
         ]

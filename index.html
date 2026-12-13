@@ -528,7 +528,7 @@
       { id: 'romaine', name: 'Romaine Lettuce', amount: '', category: 'Produce', defaultCycle: 7, weekly: true, overrideStatus: null, history: [{ date: '2026-12-09', price: 2.79, store: 'Aldi' }] },
       { id: 'whole_milk', name: 'Whole Milk', amount: '', category: 'Dairy & Eggs', defaultCycle: 7, weekly: true, overrideStatus: null, history: [{ date: '2026-12-05', price: 1.97, store: 'Aldi' }, { date: '2026-12-12', price: 1.97, store: 'Aldi' }] },
       { id: 'one_pct_milk', name: '1% Milk', amount: '', category: 'Dairy & Eggs', defaultCycle: 7, weekly: true, overrideStatus: null, history: [{ date: '2026-12-05', price: 6.64, store: 'Aldi' }, { date: '2026-12-12', price: 6.64, store: 'Aldi' }] },
-      { id: 'lactose_milk', name: '2% Lactose-Free Milk', amount: '', category: 'Dairy & Eggs', defaultCycle: 7, weekly: true, overrideStatus: null, history: [{ date: '2026-12-05', price: 3.99, store: 'Aldi' }, { date: '2026-12-12', price: 3.99, store: 'Aldi' }] },
+      { id: 'lactose_milk', name: 'Fairlife', amount: '', category: 'Dairy & Eggs', defaultCycle: 7, weekly: true, overrideStatus: null, history: [{ date: '2026-12-05', price: 3.99, store: 'Aldi' }, { date: '2026-12-12', price: 3.99, store: 'Aldi' }] },
       { id: 'eggs', name: 'Large Eggs', note: '1 or 2 cartons depending on what is left', amount: '', category: 'Dairy & Eggs', defaultCycle: 7, weekly: true, overrideStatus: null, history: [{ date: '2026-12-05', price: 5.88, store: 'Aldi' }, { date: '2026-12-12', price: 5.88, store: 'Aldi' }] },
       { id: 'chicken_breast', name: 'Chicken Breasts', amount: '', category: 'Meat & Deli', defaultCycle: 7, weekly: true, overrideStatus: null, history: [{ date: '2026-12-05', price: 18.50, store: 'Aldi' }, { date: '2026-12-12', price: 20.10, store: 'Aldi' }] },
       { id: 'sweet_potatoes', name: 'Sweet Potatoes', amount: '', category: 'Produce', defaultCycle: 7, weekly: true, overrideStatus: null, history: [{ date: '2026-12-12', price: 3.88, store: 'Aldi' }] },
@@ -685,7 +685,7 @@
 
     let state = {
       activeTab: 'shop',
-      simDate: parseDate(BASE_DATE_STR),
+      simDate: (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); })(),
       staples: JSON.parse(JSON.stringify(INITIAL_WITH_STORE)),
       meals: JSON.parse(JSON.stringify(INITIAL_MEALS)),
       plannedMealIds: new Set(),
@@ -1219,6 +1219,7 @@
           staple.skippedThisWeek = true;
           staple.manualOnList = false;
           state.checkedShopIds.delete(staple.id);
+          dbUpdateStaple(staple, { skipped_this_week: true, manual_on_list: false });
           renderAll();
           showToast(`Skipped ${staple.name} for this week (not marked bought)`);
         }
@@ -1245,6 +1246,8 @@
       const tmp = a.sortOrder;
       a.sortOrder = b.sortOrder;
       b.sortOrder = tmp;
+      dbUpdateStaple(a, { sort_order: a.sortOrder });
+      dbUpdateStaple(b, { sort_order: b.sortOrder });
       renderAll();
     });
 
@@ -1255,10 +1258,14 @@
         const s = state.staples.find(x => x.id === id);
         if (s) {
           const lastPrice = s.history[s.history.length - 1]?.price || 4.00;
-          s.history.push({ date: todayISO, price: lastPrice, store: 'Weekly Shop' });
+          const entry = { date: todayISO, price: lastPrice, store: s.store || 'Aldi' };
+          s.history.push(entry);
           s.overrideStatus = null;
           s.manualOnList = false;
           s.manualDaysLeft = null;
+          s.skippedThisWeek = false;
+          dbUpdateStaple(s, { override_status: null, manual_on_list: false, manual_days_left: null, skipped_this_week: false });
+          dbInsertHistory(s, entry);
           count++;
         }
       });
@@ -1276,18 +1283,22 @@
 
         if (action === 'store') {
           staple.store = staple.store === 'Walmart' ? 'Aldi' : 'Walmart';
+          dbUpdateStaple(staple, { store: staple.store });
           showToast(`${staple.name} set to ${staple.store}`);
         } else if (action === 'list') {
           staple.skippedThisWeek = false;
           staple.manualOnList = !staple.manualOnList;
+          dbUpdateStaple(staple, { skipped_this_week: false, manual_on_list: staple.manualOnList });
           showToast(staple.manualOnList ? `${staple.name} added to Shop List` : `${staple.name} removed from Shop List`);
         } else if (action === 'low') {
           staple.skippedThisWeek = false;
           staple.overrideStatus = staple.overrideStatus === 'low' ? null : 'low';
+          dbUpdateStaple(staple, { skipped_this_week: false, override_status: staple.overrideStatus });
           showToast(staple.overrideStatus ? `${staple.name} marked Low` : `${staple.name} override cleared`);
         } else if (action === 'out') {
           staple.skippedThisWeek = false;
           staple.overrideStatus = staple.overrideStatus === 'out' ? null : 'out';
+          dbUpdateStaple(staple, { skipped_this_week: false, override_status: staple.overrideStatus });
           showToast(staple.overrideStatus ? `${staple.name} marked Out` : `${staple.name} override cleared`);
         } else if (action === 'bought') {
           openBoughtModal(staple.id);
@@ -1307,8 +1318,11 @@
       const planBtn = e.target.closest('button[data-plan-meal]');
       if (planBtn) {
         const id = planBtn.dataset.planMeal;
-        if (state.plannedMealIds.has(id)) state.plannedMealIds.delete(id);
-        else state.plannedMealIds.add(id);
+        const planned = !state.plannedMealIds.has(id);
+        if (planned) state.plannedMealIds.add(id);
+        else state.plannedMealIds.delete(id);
+        const meal = state.meals.find(m => m.id === id);
+        if (meal) dbUpdateMeal(meal, planned);
         renderAll();
         return;
       }
@@ -1321,6 +1335,8 @@
           const s = state.staples.find(x => x.id === sid);
           if (s && computeMetrics(s).status === 'out') {
             s.manualOnList = true;
+            s.skippedThisWeek = false;
+            dbUpdateStaple(s, { manual_on_list: true, skipped_this_week: false });
             flagged++;
           }
         });
@@ -1353,7 +1369,9 @@
         showToast('Enter a meal name and pick at least one staple');
         return;
       }
-      state.meals.unshift({ id: `meal_${Date.now()}`, name, note, stapleIds });
+      const newMeal = { id: `meal_${Date.now()}`, name, note, stapleIds };
+      state.meals.unshift(newMeal);
+      dbInsertMeal(newMeal);
       document.getElementById('add-meal-form').reset();
       document.getElementById('meal-modal').classList.add('hidden');
       renderAll();
@@ -1364,11 +1382,48 @@
       btn.addEventListener('click', () => openReceiptReview(btn.dataset.sample));
     });
 
-    document.getElementById('receipt-file-input').addEventListener('change', e => {
+    document.getElementById('receipt-file-input').addEventListener('change', async e => {
       const file = e.target.files[0];
       if (!file) return;
-      openReceiptReview('aldi', file.name);
       e.target.value = '';
+      showToast('Scanning receipt with Gemini...');
+      try {
+        const base64 = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+        const knownStaples = state.staples.map(s => ({ slug: s.id, name: s.name }));
+        const resp = await fetch('/.netlify/functions/parse-receipt', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ imageBase64: base64, mimeType: file.type || 'image/jpeg', knownStaples })
+        });
+        if (!resp.ok) throw new Error('Receipt scan failed');
+        const parsed = await resp.json();
+        if (parsed.error) throw new Error(parsed.error);
+        const lines = (parsed.items || []).map((item, idx) => ({
+          uid: idx + 1,
+          raw: item.raw || item.name,
+          name: item.name,
+          matchId: item.matchSlug || null,
+          category: item.category || 'Pantry & Dry',
+          price: Number(item.price) || 0,
+          isFood: item.isFood !== false,
+          include: item.isFood !== false
+        }));
+        state.pendingReceipt = {
+          store: parsed.store || 'Aldi',
+          date: parsed.date || toISODate(state.simDate),
+          sourceLabel: file.name,
+          lines
+        };
+        renderReceiptReview();
+        showToast(`Found ${lines.filter(l => l.include).length} food items`);
+      } catch (err) {
+        showToast(err.message || 'Could not scan receipt');
+      }
     });
 
     document.getElementById('parsed-items-list').addEventListener('change', e => {
@@ -1400,24 +1455,35 @@
     document.getElementById('btn-import-receipt').addEventListener('click', () => {
       if (!state.pendingReceipt) return;
       const included = state.pendingReceipt.lines.filter(l => l.include);
+      const receiptDate = state.pendingReceipt.date;
+      const receiptStore = state.pendingReceipt.store;
       included.forEach(line => {
         const existing = line.matchId ? state.staples.find(s => s.id === line.matchId) : null;
+        const entry = { date: receiptDate, price: line.price, store: receiptStore };
         if (existing) {
-          existing.history.push({ date: state.pendingReceipt.date, price: line.price, store: state.pendingReceipt.store });
+          existing.history.push(entry);
           existing.overrideStatus = null;
           existing.manualOnList = false;
+          existing.skippedThisWeek = false;
           existing.manualDaysLeft = null;
           state.checkedShopIds.delete(existing.id);
+          dbUpdateStaple(existing, { override_status: null, manual_on_list: false, skipped_this_week: false, manual_days_left: null });
+          dbInsertHistory(existing, entry);
         } else {
-          state.staples.push({
+          const newStaple = {
             id: `item_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            store: receiptStore.toLowerCase().includes('walmart') ? 'Walmart' : 'Aldi',
+            sortOrder: state.staples.length,
             name: line.name,
             amount: '',
+            note: '',
             category: line.category === 'Household' ? 'Pantry & Dry' : line.category,
             defaultCycle: 14,
             overrideStatus: null,
-            history: [{ date: state.pendingReceipt.date, price: line.price, store: state.pendingReceipt.store }]
-          });
+            history: [entry]
+          };
+          state.staples.push(newStaple);
+          dbInsertStaple(newStaple, entry);
         }
       });
       state.pendingReceipt = null;
@@ -1446,7 +1512,8 @@
       const status = document.getElementById('new-status').value;
       if (!name) return;
 
-      state.staples.push({
+      const initialEntry = { date: toISODate(state.simDate), price, store: 'Initial Entry' };
+      const newStaple = {
         id: `custom_${Date.now()}`,
         store: 'Aldi',
         sortOrder: state.staples.length,
@@ -1456,8 +1523,10 @@
         defaultCycle: cycle === 0 ? 30 : cycle,
         asNeeded: cycle === 0,
         overrideStatus: status === 'full' ? null : status,
-        history: [{ date: toISODate(state.simDate), price, store: 'Initial Entry' }]
-      });
+        history: [initialEntry]
+      };
+      state.staples.push(newStaple);
+      dbInsertStaple(newStaple, initialEntry);
       document.getElementById('add-staple-form').reset();
       document.getElementById('add-modal').classList.add('hidden');
       renderAll();
@@ -1476,18 +1545,35 @@
           staple.manualCycle = val;
           staple.defaultCycle = val;
         }
+        dbUpdateStaple(staple, {
+          as_needed: staple.asNeeded,
+          manual_cycle_days: staple.manualCycle ?? null,
+          default_cycle_days: staple.defaultCycle
+        });
         syncModalReadout(staple);
         renderAll();
       });
     });
 
+    let noteSaveTimer = null;
     document.getElementById('modal-item-note').addEventListener('input', e => {
       const staple = state.staples.find(s => s.id === activeModalItemId);
       if (!staple) return;
       staple.note = e.target.value;
+      clearTimeout(noteSaveTimer);
+      noteSaveTimer = setTimeout(() => {
+        dbUpdateStaple(staple, { note: staple.note });
+      }, 400);
       renderAll();
     });
+    document.getElementById('modal-item-note').addEventListener('change', e => {
+      const staple = state.staples.find(s => s.id === activeModalItemId);
+      if (!staple) return;
+      clearTimeout(noteSaveTimer);
+      dbUpdateStaple(staple, { note: staple.note });
+    });
 
+    let cycleSaveTimer = null;
     document.getElementById('modal-slider-cycle').addEventListener('input', e => {
       const staple = state.staples.find(s => s.id === activeModalItemId);
       if (!staple) return;
@@ -1495,10 +1581,15 @@
       staple.asNeeded = false;
       staple.manualCycle = val;
       staple.defaultCycle = val;
+      clearTimeout(cycleSaveTimer);
+      cycleSaveTimer = setTimeout(() => {
+        dbUpdateStaple(staple, { as_needed: false, manual_cycle_days: val, default_cycle_days: val });
+      }, 250);
       syncModalReadout(staple);
       renderAll();
     });
 
+    let remSaveTimer = null;
     document.getElementById('modal-slider-rem').addEventListener('input', e => {
       const staple = state.staples.find(s => s.id === activeModalItemId);
       if (!staple) return;
@@ -1506,6 +1597,10 @@
       const m = computeMetrics(staple);
       staple.overrideStatus = val === 0 ? 'out' : (val <= 2 ? 'low' : null);
       staple.manualDaysLeft = val + m.daysSince;
+      clearTimeout(remSaveTimer);
+      remSaveTimer = setTimeout(() => {
+        dbUpdateStaple(staple, { override_status: staple.overrideStatus, manual_days_left: staple.manualDaysLeft });
+      }, 250);
       syncModalReadout(staple);
       renderAll();
     });
@@ -1536,13 +1631,22 @@
       const priceVal = rawPrice === '' ? 0 : Math.max(0, parseFloat(rawPrice) || 0);
       const storeVal = document.getElementById('bought-store').value;
 
+      const entry = { date: dateVal, price: priceVal, store: storeVal };
       staple.store = storeVal;
-      staple.history.push({ date: dateVal, price: priceVal, store: storeVal });
+      staple.history.push(entry);
       staple.overrideStatus = null;
       staple.manualOnList = false;
       staple.skippedThisWeek = false;
       staple.manualDaysLeft = null;
       state.checkedShopIds.delete(staple.id);
+      dbUpdateStaple(staple, {
+        store: storeVal,
+        override_status: null,
+        manual_on_list: false,
+        skipped_this_week: false,
+        manual_days_left: null
+      });
+      dbInsertHistory(staple, entry);
 
       document.getElementById('bought-modal').classList.add('hidden');
       renderAll();
@@ -1623,9 +1727,70 @@
       }
     })();
 
+    async function dbUpdateStaple(staple, fields) {
+      if (!window.__sb || !staple?.dbId) return;
+      const { error } = await window.__sb.from('staples').update(fields).eq('id', staple.dbId);
+      if (error) showToast('Sync error: ' + error.message);
+    }
+
+    async function dbInsertHistory(staple, entry) {
+      if (!window.__sb || !staple?.dbId || !window.__householdId) return;
+      const { error } = await window.__sb.from('purchase_history').insert({
+        household_id: window.__householdId,
+        staple_id: staple.dbId,
+        purchased_at: entry.date,
+        price: entry.price,
+        store: entry.store
+      });
+      if (error) showToast('Sync error: ' + error.message);
+    }
+
+    async function dbInsertStaple(staple, initialEntry) {
+      if (!window.__sb || !window.__householdId) return;
+      const { data, error } = await window.__sb.from('staples').insert({
+        household_id: window.__householdId,
+        slug: staple.id,
+        name: staple.name,
+        category: staple.category,
+        store: staple.store || 'Aldi',
+        default_cycle_days: staple.defaultCycle || 14,
+        override_status: staple.overrideStatus || null,
+        as_needed: !!staple.asNeeded,
+        weekly: !!staple.weekly,
+        note: staple.note || '',
+        sort_order: staple.sortOrder ?? state.staples.length
+      }).select().single();
+      if (error) { showToast('Sync error: ' + error.message); return; }
+      staple.dbId = data.id;
+      if (initialEntry) await dbInsertHistory(staple, initialEntry);
+    }
+
+    async function dbUpdateMeal(meal, planned) {
+      if (!window.__sb || !meal?.dbId) return;
+      const { error } = await window.__sb.from('meals').update({ planned_this_week: planned }).eq('id', meal.dbId);
+      if (error) showToast('Sync error: ' + error.message);
+    }
+
+    async function dbInsertMeal(meal) {
+      if (!window.__sb || !window.__householdId) return;
+      const { data, error } = await window.__sb.from('meals').insert({
+        household_id: window.__householdId,
+        name: meal.name,
+        note: meal.note || '',
+        staple_slugs: meal.stapleIds || [],
+        planned_this_week: false
+      }).select().single();
+      if (error) { showToast('Sync error: ' + error.message); return; }
+      meal.dbId = data.id;
+    }
+
     async function loadFromSupabase(sb) {
-      const { data: staples } = await sb.from('staples').select('*, purchase_history(*)').order('sort_order');
+      const [{ data: staples }, { data: meals }] = await Promise.all([
+        sb.from('staples').select('*, purchase_history(*)').order('sort_order'),
+        sb.from('meals').select('*').order('created_at')
+      ]);
       if (staples && staples.length) {
+        window.__householdId = staples[0].household_id;
         state.staples = staples.map(s => ({
           id: s.slug,
           dbId: s.id,
@@ -1645,9 +1810,25 @@
           sortOrder: s.sort_order,
           history: (s.purchase_history || []).map(h => ({ date: h.purchased_at, price: Number(h.price), store: h.store }))
         }));
-        renderAll();
       }
+      if (meals && meals.length) {
+        state.meals = meals.map(m => ({
+          id: m.id,
+          dbId: m.id,
+          name: m.name,
+          note: m.note || '',
+          stapleIds: m.staple_slugs || []
+        }));
+        state.plannedMealIds = new Set(meals.filter(m => m.planned_this_week).map(m => m.id));
+      }
+      renderAll();
     }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && window.__sb && window.__householdId) {
+        loadFromSupabase(window.__sb);
+      }
+    });
   </script>
 </body>
 </html>

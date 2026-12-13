@@ -566,7 +566,7 @@
       { id: 'greek_yogurt', name: 'Nonfat Greek Yogurt', amount: '', category: 'Dairy & Eggs', defaultCycle: 14, overrideStatus: null, history: [{ date: '2026-12-08', price: 3.99, store: 'Aldi' }] },
       { id: 'egg_whites', name: 'Liquid Egg Whites', amount: '', category: 'Dairy & Eggs', defaultCycle: 14, overrideStatus: null, history: [{ date: '2026-12-07', price: 4.29, store: 'Aldi' }] },
       { id: 'hummus', name: 'Hummus', amount: '', category: 'Dairy & Eggs', defaultCycle: 14, overrideStatus: null, history: [{ date: '2026-12-08', price: 2.69, store: 'Aldi' }] },
-      { id: 'pepperoni', name: 'Sliced Pepperoni', amount: '', category: 'Meat & Deli', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-12', price: 2.79, store: 'Aldi' }] },
+      { id: 'pepperoni', name: 'Regular Pepperoni', amount: '', category: 'Meat & Deli', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-12', price: 2.79, store: 'Aldi' }] },
       { id: 'turkey_pepperoni', name: 'Turkey Pepperoni', amount: '', category: 'Meat & Deli', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-12', price: 2.89, store: 'Aldi' }] },
       { id: 'bacon', name: 'Bacon', amount: '', category: 'Meat & Deli', defaultCycle: 30, asNeeded: true, overrideStatus: null, history: [{ date: '2026-12-06', price: 4.99, store: 'Aldi' }] },
       { id: 'turkey_burgers', name: 'Turkey Burgers', amount: '', category: 'Frozen', defaultCycle: 21, overrideStatus: null, history: [{ date: '2026-12-12', price: 9.96, store: 'Walmart' }] },
@@ -590,7 +590,7 @@
       { id: 'breadcrumbs', name: 'Breadcrumbs', amount: '', category: 'Pantry & Dry', defaultCycle: 45, overrideStatus: null, history: [{ date: '2026-12-12', price: 1.25, store: 'Aldi' }] },
       { id: 'pinto_beans', name: 'Pinto Beans', amount: '', category: 'Pantry & Dry', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-12', price: 0.85, store: 'Aldi' }] },
       { id: 'black_beans', name: 'Black Beans', amount: '', category: 'Pantry & Dry', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-12', price: 0.85, store: 'Aldi' }] },
-      { id: 'salsa', name: 'Flavored Salsa', amount: '', category: 'Pantry & Dry', defaultCycle: 14, overrideStatus: null, history: [{ date: '2026-12-12', price: 2.45, store: 'Aldi' }] },
+      { id: 'salsa', name: 'Salsa', amount: '', category: 'Pantry & Dry', defaultCycle: 14, overrideStatus: null, history: [{ date: '2026-12-12', price: 2.45, store: 'Aldi' }] },
       { id: 'creamy_pb', name: 'Creamy Peanut Butter', amount: '', category: 'Pantry & Dry', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-11-21', price: 1.49, store: 'Aldi' }, { date: '2026-12-12', price: 1.49, store: 'Aldi' }] },
       { id: 'crunch_pb', name: 'Crunchy Peanut Butter', amount: '', category: 'Pantry & Dry', defaultCycle: 30, overrideStatus: null, history: [{ date: '2026-11-25', price: 3.49, store: 'Walmart' }] },
       { id: 'natural_pb', name: 'Natural Peanut Butter', amount: '', category: 'Pantry & Dry', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-12-08', price: 3.99, store: 'Target' }] },
@@ -612,7 +612,7 @@
       { id: 'corn_cans', name: 'Corn', amount: '', category: 'Pantry & Dry', defaultCycle: 28, overrideStatus: null, history: [{ date: '2026-11-28', price: 2.37, store: 'Aldi' }] },
       { id: 'water_chestnuts', name: 'Water Chestnuts', amount: '', category: 'Pantry & Dry', defaultCycle: 30, overrideStatus: null, history: [{ date: '2026-11-25', price: 3.57, store: 'Aldi' }] },
       { id: 'chickpeas', name: 'Chickpeas', amount: '', category: 'Pantry & Dry', defaultCycle: 30, overrideStatus: null, history: [{ date: '2026-11-28', price: 0.85, store: 'Aldi' }] },
-      { id: 'sliced_pickles', name: 'Sliced Pickles / Chips', amount: '', category: 'Pantry & Dry', defaultCycle: 30, overrideStatus: null, history: [{ date: '2026-12-01', price: 2.49, store: 'Aldi' }] },
+      { id: 'sliced_pickles', name: 'Pickle Chips', amount: '', category: 'Pantry & Dry', defaultCycle: 30, overrideStatus: null, history: [{ date: '2026-12-01', price: 2.49, store: 'Aldi' }] },
       { id: 'coffee', name: 'Coffee', amount: '', category: 'Beverages', defaultCycle: 14, overrideStatus: null, history: [{ date: '2026-12-12', price: 8.97, store: 'Walmart' }] }
     ];
 
@@ -755,12 +755,12 @@
         if (estDaysLeft <= 0) {
           status = 'out';
           estDaysLeft = 0;
-        } else if (estDaysLeft <= daysToNextFriday) {
+        } else if (daysSince > 0 && estDaysLeft <= daysToNextFriday) {
           status = 'low';
         }
       }
 
-      const isLowOrDue = status === 'low' || (!staple.asNeeded && estDaysLeft <= daysToNextFriday);
+      const isLowOrDue = status === 'low' || (!staple.asNeeded && daysSince > 0 && estDaysLeft <= daysToNextFriday);
       const needsThisWeek = !staple.skippedThisWeek && (Boolean(staple.manualOnList) || status === 'out' || isLowOrDue);
       let shopWindowLabel = 'Stocked';
       if (status === 'out') shopWindowLabel = 'Out';

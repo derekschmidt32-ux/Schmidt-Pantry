@@ -684,6 +684,7 @@
     });
 
     let state = {
+      isLoading: true,
       activeTab: 'shop',
       simDate: (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); })(),
       staples: JSON.parse(JSON.stringify(INITIAL_WITH_STORE)),
@@ -779,6 +780,19 @@
 
     function renderAll() {
       document.getElementById('sim-date-label').textContent = formatDate(state.simDate);
+      if (state.isLoading) {
+        document.getElementById('badge-shop-count').textContent = '…';
+        document.getElementById('badge-home-count').textContent = '…';
+        const shopEl = document.getElementById('shop-list-container');
+        if (shopEl) {
+          shopEl.innerHTML = `
+            <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center">
+              <div class="w-8 h-8 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
+              <p class="text-xs font-medium text-slate-500">Syncing Schmidt Pantry...</p>
+            </div>`;
+        }
+        return;
+      }
 
       const enriched = state.staples.map(s => ({ staple: s, metrics: computeMetrics(s) }));
       const shopItems = enriched.filter(x => x.metrics.needsThisWeek);
@@ -1684,14 +1698,16 @@
     (async function initSupabaseSync() {
       try {
         const res = await fetch('/.netlify/functions/get-config');
-        if (!res.ok) return;
+        if (!res.ok) { state.isLoading = false; renderAll(); return; }
         const cfg = await res.json();
-        if (!cfg.supabaseUrl || !cfg.supabaseAnonKey || !window.supabase) return;
+        if (!cfg.supabaseUrl || !cfg.supabaseAnonKey || !window.supabase) { state.isLoading = false; renderAll(); return; }
         const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
         window.__sb = sb;
 
         const { data: { session } } = await sb.auth.getSession();
         if (!session) {
+          state.isLoading = false;
+          renderAll();
           document.getElementById('auth-modal').classList.remove('hidden');
         } else {
           await sb.rpc('join_default_household');
@@ -1724,6 +1740,8 @@
         });
       } catch (e) {
         console.log('Running in local preview mode');
+        state.isLoading = false;
+        renderAll();
       }
     })();
 
@@ -1821,6 +1839,7 @@
         }));
         state.plannedMealIds = new Set(meals.filter(m => m.planned_this_week).map(m => m.id));
       }
+      state.isLoading = false;
       renderAll();
     }
 

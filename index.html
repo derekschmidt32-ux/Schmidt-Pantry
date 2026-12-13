@@ -84,17 +84,23 @@
 
     <!-- TAB 1: SHOPPING LIST -->
     <section id="view-shop" class="space-y-4">
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 class="text-base font-bold text-slate-900">Weekly Shopping List</h2>
-          <p class="text-xs text-slate-500 mt-0.5">Includes items marked <span class="font-semibold text-rose-600">Out</span>, <span class="font-semibold text-amber-600">Low</span>, <span class="font-semibold text-sky-600">On List</span>, or due this week.</p>
-        </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <button id="btn-complete-shop" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 transition disabled:opacity-40 disabled:pointer-events-none">
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-xs space-y-2.5">
+        <form id="quick-add-form" class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+          <input id="quick-add-name" type="text" required placeholder="Quick add item (e.g. Air filter, Eggs)..." class="flex-1 min-w-[160px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white" />
+          <input id="quick-add-note" type="text" placeholder="Note (optional)" class="w-full sm:w-36 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white" />
+          <select id="quick-add-store" class="px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="Aldi">Aldi</option>
+            <option value="Walmart">Walmart</option>
+          </select>
+          <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-xs font-semibold flex items-center gap-1 shrink-0 transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Add</span>
+          </button>
+          <button type="button" id="btn-complete-shop" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 shrink-0 transition disabled:opacity-40 disabled:pointer-events-none">
             <i data-lucide="check-circle-2" class="w-4 h-4"></i>
             <span>Mark Bought</span>
           </button>
-        </div>
+        </form>
       </div>
 
       <div id="shop-list-container" class="space-y-4"></div>
@@ -117,6 +123,7 @@
             <option value="Frozen">Frozen</option>
             <option value="Bakery">Bakery</option>
             <option value="Beverages">Beverages</option>
+            <option value="Household & One-Off">Household &amp; One-Off</option>
           </select>
           <button id="btn-open-add-modal" class="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-sm font-semibold flex items-center gap-1.5 shrink-0 transition">
             <i data-lucide="plus" class="w-4 h-4"></i>
@@ -155,9 +162,9 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-emerald-500 rounded-2xl p-5 cursor-pointer bg-slate-50 hover:bg-emerald-50/30 transition text-center">
             <i data-lucide="upload-cloud" class="w-7 h-7 text-emerald-600 mb-2"></i>
-            <span class="text-sm font-semibold text-slate-800">Upload / Snap Receipt Photo</span>
-            <span class="text-xs text-slate-500 mt-1">Simulates AI Vision parsing in this prototype</span>
-            <input id="receipt-file-input" type="file" accept="image/*" class="hidden" />
+            <span class="text-sm font-semibold text-slate-800">Upload / Snap Receipt Photo(s)</span>
+            <span class="text-xs text-slate-500 mt-1">Select one or both receipts (ALDI &amp; Walmart)</span>
+            <input id="receipt-file-input" type="file" accept="image/*" multiple class="hidden" />
           </label>
 
           <div class="flex flex-col justify-between bg-slate-50 rounded-2xl border border-slate-200 p-4 space-y-3">
@@ -193,6 +200,7 @@
           </div>
         </div>
 
+        <div id="receipt-alignment-report" class="space-y-2"></div>
         <div id="parsed-items-list" class="space-y-2"></div>
 
         <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
@@ -374,6 +382,7 @@
               <option value="Frozen">Frozen</option>
               <option value="Bakery">Bakery</option>
               <option value="Beverages">Beverages</option>
+              <option value="Household & One-Off">Household &amp; One-Off</option>
             </select>
           </div>
           <div>
@@ -691,6 +700,7 @@
       meals: JSON.parse(JSON.stringify(INITIAL_MEALS)),
       plannedMealIds: new Set(),
       checkedShopIds: new Set(),
+      learnedAliases: [],
       pendingReceipt: null,
       searchQuery: '',
       categoryFilter: 'all'
@@ -1019,7 +1029,7 @@
       const allPurchases = [];
       const catTotals = {};
 
-      enriched.forEach(({ staple }) => {
+      enriched.filter(({ staple }) => staple.category !== 'Household & One-Off').forEach(({ staple }) => {
         staple.history.forEach(h => {
           allPurchases.push({ ...h, category: staple.category, name: staple.name });
           catTotals[staple.category] = (catTotals[staple.category] || 0) + h.price;
@@ -1127,32 +1137,89 @@
         return;
       }
       panel.classList.remove('hidden');
-      document.getElementById('parsed-store-name').textContent = state.pendingReceipt.store;
+      document.getElementById('parsed-store-name').textContent = state.pendingReceipt.stores?.length
+        ? state.pendingReceipt.stores.join(' + ')
+        : state.pendingReceipt.store;
       document.getElementById('parsed-receipt-date').textContent = formatDate(parseDate(state.pendingReceipt.date));
 
-      const foodTotal = state.pendingReceipt.lines.filter(l => l.include).reduce((s, l) => s + Number(l.price || 0), 0);
+      const lines = state.pendingReceipt.lines;
+      const foodTotal = lines.filter(l => l.include).reduce((s, l) => s + Number(l.price || 0), 0);
       document.getElementById('parsed-food-total').textContent = `$${foodTotal.toFixed(2)}`;
 
-      document.getElementById('parsed-items-list').innerHTML = state.pendingReceipt.lines.map(l => `
-        <div class="flex items-center justify-between gap-3 p-2.5 rounded-xl border ${l.include ? 'border-emerald-200 bg-emerald-50/30' : 'border-slate-200 bg-slate-50 opacity-60'}">
-          <label class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer">
-            <input type="checkbox" data-receipt-toggle="${l.uid}" ${l.include ? 'checked' : ''} class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" />
+      // Build Alignment Report
+      const shopItems = state.staples.filter(s => computeMetrics(s).needsThisWeek);
+      const shopIds = new Set(shopItems.map(s => s.id));
+      const matchedIds = new Set(lines.filter(l => l.include && l.matchId).map(l => l.matchId));
+      const scannedStores = new Set((state.pendingReceipt.stores || [state.pendingReceipt.store]).map(st => st.toLowerCase().includes('walmart') ? 'Walmart' : 'Aldi'));
+
+      const missingFromReceipt = shopItems.filter(s => {
+        const st = s.store === 'Walmart' ? 'Walmart' : 'Aldi';
+        return scannedStores.has(st) && !matchedIds.has(s.id);
+      });
+      const offListBought = lines.filter(l => l.include && l.matchId && !shopIds.has(l.matchId));
+      const unmatchedDiscrepancies = lines.filter(l => l.include && !l.matchId);
+      const learnedMatches = lines.filter(l => l.include && l.learnedMatch);
+
+      const reportEl = document.getElementById('receipt-alignment-report');
+      reportEl.innerHTML = `
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-slate-800">Trip Alignment Report</span>
+            <div class="flex flex-wrap gap-1.5">
+              ${unmatchedDiscrepancies.length ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">${unmatchedDiscrepancies.length} Unmatched</span>` : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">All Items Matched</span>`}
+              ${missingFromReceipt.length ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-semibold">${missingFromReceipt.length} On List, Not on Receipt</span>` : ''}
+              ${offListBought.length ? `<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-semibold">${offListBought.length} Bought Off-List</span>` : ''}
+              ${learnedMatches.length ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">${learnedMatches.length} Auto-Learned</span>` : ''}
+            </div>
+          </div>
+          ${unmatchedDiscrepancies.length ? `
+            <p class="text-slate-600"><strong class="text-amber-700">Discrepancies to map:</strong> Pick the matching staple from the dropdown below (e.g. map <em>2% Lactose Free</em> → <em>Fairlife</em>) and the app will remember it for future receipts.</p>
+          ` : ''}
+          ${missingFromReceipt.length ? `
+            <p class="text-slate-600"><strong class="text-rose-700">On Shop List but missing from receipt:</strong> ${missingFromReceipt.map(s => s.name).join(', ')}</p>
+          ` : ''}
+          ${offListBought.length ? `
+            <p class="text-slate-600"><strong class="text-sky-700">Bought off-list:</strong> ${offListBought.map(l => state.staples.find(s => s.id === l.matchId)?.name || l.name).join(', ')}</p>
+          ` : ''}
+        </div>`;
+
+      const sortedStaples = [...state.staples].sort((a, b) => a.name.localeCompare(b.name));
+
+      document.getElementById('parsed-items-list').innerHTML = lines.map(l => {
+        const isUnmatched = l.include && !l.matchId;
+        const borderClass = !l.include
+          ? 'border-slate-200 bg-slate-50 opacity-60'
+          : isUnmatched
+            ? 'border-amber-300 bg-amber-50/40'
+            : 'border-emerald-200 bg-emerald-50/30';
+        return `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-2.5 rounded-xl border ${borderClass}">
+          <label class="flex items-start gap-3 min-w-0 flex-1 cursor-pointer">
+            <input type="checkbox" data-receipt-toggle="${l.uid}" ${l.include ? 'checked' : ''} class="mt-0.5 w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 shrink-0" />
             <div class="min-w-0">
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="text-xs font-bold text-slate-900">${l.name}</span>
-                ${l.isFood
-                  ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600">${l.matchId ? 'Matches Staple' : 'New Staple'}</span>`
-                  : `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 font-medium">Filtered Non-Food</span>`}
+                ${l.store ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold">${l.store}</span>` : ''}
+                ${l.learnedMatch ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold">Learned Match</span>` : ''}
+                ${!l.isFood ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 font-medium">Filtered Non-Food</span>` : ''}
               </div>
               <div class="text-[11px] text-slate-400 font-mono truncate">${l.raw}</div>
             </div>
           </label>
-          <div class="flex items-center gap-1 shrink-0">
-            <span class="text-xs text-slate-400">$</span>
-            <input type="number" step="0.01" min="0" value="${l.price.toFixed(2)}" data-receipt-price="${l.uid}" class="w-16 px-2 py-1 text-xs font-semibold text-right bg-white border border-slate-200 rounded-lg" />
+          <div class="flex items-center gap-2 shrink-0 pl-7 sm:pl-0">
+            ${l.include ? `
+              <select data-receipt-match="${l.uid}" class="max-w-[165px] px-2 py-1 text-[11px] font-medium bg-white border ${isUnmatched ? 'border-amber-300 text-amber-900' : 'border-slate-200 text-slate-700'} rounded-lg">
+                <option value="">+ Add as New Item</option>
+                ${sortedStaples.map(s => `<option value="${s.id}" ${l.matchId === s.id ? 'selected' : ''}>→ ${s.name}</option>`).join('')}
+              </select>
+            ` : ''}
+            <div class="flex items-center gap-1">
+              <span class="text-xs text-slate-400">$</span>
+              <input type="number" step="0.01" min="0" value="${l.price.toFixed(2)}" data-receipt-price="${l.uid}" class="w-16 px-2 py-1 text-xs font-semibold text-right bg-white border border-slate-200 rounded-lg" />
+            </div>
           </div>
-        </div>
-      `).join('');
+        </div>`;
+      }).join('');
     }
 
     function syncModalReadout(staple) {
@@ -1214,6 +1281,53 @@
 
     document.getElementById('home-category-filter').addEventListener('change', e => {
       state.categoryFilter = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('quick-add-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const nameEl = document.getElementById('quick-add-name');
+      const noteEl = document.getElementById('quick-add-note');
+      const storeVal = document.getElementById('quick-add-store').value;
+      const name = nameEl.value.trim();
+      const note = noteEl.value.trim();
+      if (!name) return;
+
+      const existing = state.staples.find(s => s.name.toLowerCase() === name.toLowerCase());
+      if (existing) {
+        existing.store = storeVal;
+        existing.manualOnList = true;
+        existing.skippedThisWeek = false;
+        if (note) existing.note = note;
+        dbUpdateStaple(existing, {
+          store: storeVal,
+          manual_on_list: true,
+          skipped_this_week: false,
+          ...(note ? { note } : {})
+        });
+        showToast(`Added ${existing.name} to ${storeVal} list`);
+      } else {
+        const newStaple = {
+          id: `oneoff_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          store: storeVal,
+          sortOrder: state.staples.length,
+          name,
+          note,
+          category: 'Household & One-Off',
+          defaultCycle: 30,
+          asNeeded: true,
+          manualOnList: true,
+          skippedThisWeek: false,
+          overrideStatus: null,
+          history: []
+        };
+        state.staples.push(newStaple);
+        dbInsertStaple(newStaple, null);
+        showToast(`Added ${name} to ${storeVal} list`);
+      }
+
+      nameEl.value = '';
+      noteEl.value = '';
       renderAll();
     });
 
@@ -1396,45 +1510,77 @@
       btn.addEventListener('click', () => openReceiptReview(btn.dataset.sample));
     });
 
+    function findLearnedAlias(rawText) {
+      const norm = (rawText || '').toLowerCase().trim();
+      if (!norm) return null;
+      return state.learnedAliases.find(a => norm === a.rawPattern || norm.includes(a.rawPattern)) || null;
+    }
+
     document.getElementById('receipt-file-input').addEventListener('change', async e => {
-      const file = e.target.files[0];
-      if (!file) return;
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
       e.target.value = '';
-      showToast('Scanning receipt with Gemini...');
+      showToast(`Scanning ${files.length} receipt${files.length > 1 ? 's' : ''} with Gemini...`);
       try {
-        const base64 = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
-          reader.onerror = reject;
-          reader.readAsDataURL(file);
-        });
         const knownStaples = state.staples.map(s => ({ slug: s.id, name: s.name }));
-        const resp = await fetch('/.netlify/functions/parse-receipt', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ imageBase64: base64, mimeType: file.type || 'image/jpeg', knownStaples })
-        });
-        if (!resp.ok) throw new Error('Receipt scan failed');
-        const parsed = await resp.json();
-        if (parsed.error) throw new Error(parsed.error);
-        const lines = (parsed.items || []).map((item, idx) => ({
-          uid: idx + 1,
-          raw: item.raw || item.name,
-          name: item.name,
-          matchId: item.matchSlug || null,
-          category: item.category || 'Pantry & Dry',
-          price: Number(item.price) || 0,
-          isFood: item.isFood !== false,
-          include: item.isFood !== false
+        const learnedAliases = state.learnedAliases.map(a => ({
+          rawPattern: a.rawPattern,
+          stapleSlug: a.stapleSlug,
+          stapleName: state.staples.find(s => s.id === a.stapleSlug)?.name || ''
         }));
-        state.pendingReceipt = {
-          store: parsed.store || 'Aldi',
-          date: parsed.date || toISODate(state.simDate),
-          sourceLabel: file.name,
-          lines
-        };
+
+        if (!state.pendingReceipt) {
+          state.pendingReceipt = {
+            store: 'Aldi',
+            stores: [],
+            date: toISODate(state.simDate),
+            lines: []
+          };
+        }
+        let nextUid = state.pendingReceipt.lines.reduce((m, l) => Math.max(m, l.uid), 0) + 1;
+
+        for (const file of files) {
+          const base64 = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+          const resp = await fetch('/.netlify/functions/parse-receipt', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ imageBase64: base64, mimeType: file.type || 'image/jpeg', knownStaples, learnedAliases })
+          });
+          if (!resp.ok) throw new Error('Receipt scan failed');
+          const parsed = await resp.json();
+          if (parsed.error) throw new Error(parsed.error);
+
+          const storeName = parsed.store || 'Aldi';
+          if (!state.pendingReceipt.stores.includes(storeName)) state.pendingReceipt.stores.push(storeName);
+          state.pendingReceipt.store = state.pendingReceipt.stores[0] || storeName;
+          if (parsed.date) state.pendingReceipt.date = parsed.date;
+
+          (parsed.items || []).forEach(item => {
+            const rawStr = item.raw || item.name || '';
+            const aliasHit = findLearnedAlias(rawStr) || findLearnedAlias(item.name);
+            const matchId = aliasHit ? aliasHit.stapleSlug : (item.matchSlug || null);
+            state.pendingReceipt.lines.push({
+              uid: nextUid++,
+              raw: rawStr,
+              name: item.name,
+              store: storeName,
+              matchId,
+              learnedMatch: Boolean(aliasHit),
+              userMapped: false,
+              category: item.category || 'Pantry & Dry',
+              price: Number(item.price) || 0,
+              isFood: item.isFood !== false,
+              include: item.isFood !== false
+            });
+          });
+        }
         renderReceiptReview();
-        showToast(`Found ${lines.filter(l => l.include).length} food items`);
+        showToast(`Ready to review ${state.pendingReceipt.lines.filter(l => l.include).length} food items`);
       } catch (err) {
         showToast(err.message || 'Could not scan receipt');
       }
@@ -1447,6 +1593,15 @@
         const line = state.pendingReceipt.lines.find(l => l.uid === uid);
         if (line) {
           line.include = e.target.checked;
+          renderReceiptReview();
+        }
+      }
+      if (e.target.dataset.receiptMatch !== undefined) {
+        const uid = Number(e.target.dataset.receiptMatch);
+        const line = state.pendingReceipt.lines.find(l => l.uid === uid);
+        if (line) {
+          line.matchId = e.target.value || null;
+          line.userMapped = Boolean(line.matchId);
           renderReceiptReview();
         }
       }
@@ -1470,10 +1625,14 @@
       if (!state.pendingReceipt) return;
       const included = state.pendingReceipt.lines.filter(l => l.include);
       const receiptDate = state.pendingReceipt.date;
-      const receiptStore = state.pendingReceipt.store;
+      const defaultStore = state.pendingReceipt.store;
       included.forEach(line => {
+        const lineStore = line.store || defaultStore;
         const existing = line.matchId ? state.staples.find(s => s.id === line.matchId) : null;
-        const entry = { date: receiptDate, price: line.price, store: receiptStore };
+        const entry = { date: receiptDate, price: line.price, store: lineStore };
+        if (existing && line.userMapped && line.raw) {
+          dbSaveAlias(line.raw, existing.id, lineStore);
+        }
         if (existing) {
           existing.history.push(entry);
           existing.overrideStatus = null;
@@ -1773,6 +1932,7 @@
         store: staple.store || 'Aldi',
         default_cycle_days: staple.defaultCycle || 14,
         override_status: staple.overrideStatus || null,
+        manual_on_list: !!staple.manualOnList,
         as_needed: !!staple.asNeeded,
         weekly: !!staple.weekly,
         note: staple.note || '',
@@ -1781,6 +1941,21 @@
       if (error) { showToast('Sync error: ' + error.message); return; }
       staple.dbId = data.id;
       if (initialEntry) await dbInsertHistory(staple, initialEntry);
+    }
+
+    async function dbSaveAlias(rawText, stapleSlug, store) {
+      const pattern = (rawText || '').toLowerCase().trim();
+      if (!pattern || !stapleSlug) return;
+      if (!state.learnedAliases.some(a => a.rawPattern === pattern)) {
+        state.learnedAliases.push({ rawPattern: pattern, stapleSlug, store: store || '' });
+      }
+      if (!window.__sb || !window.__householdId) return;
+      await window.__sb.from('receipt_aliases').upsert({
+        household_id: window.__householdId,
+        raw_pattern: pattern,
+        staple_slug: stapleSlug,
+        store: store || ''
+      }, { onConflict: 'household_id,raw_pattern' });
     }
 
     async function dbUpdateMeal(meal, planned) {
@@ -1803,10 +1978,18 @@
     }
 
     async function loadFromSupabase(sb) {
-      const [{ data: staples }, { data: meals }] = await Promise.all([
+      const [{ data: staples }, { data: meals }, { data: aliases }] = await Promise.all([
         sb.from('staples').select('*, purchase_history(*)').order('sort_order'),
-        sb.from('meals').select('*').order('created_at')
+        sb.from('meals').select('*').order('created_at'),
+        sb.from('receipt_aliases').select('*')
       ]);
+      if (aliases) {
+        state.learnedAliases = aliases.map(a => ({
+          rawPattern: a.raw_pattern,
+          stapleSlug: a.staple_slug,
+          store: a.store
+        }));
+      }
       if (staples && staples.length) {
         window.__householdId = staples[0].household_id;
         state.staples = staples.map(s => ({
